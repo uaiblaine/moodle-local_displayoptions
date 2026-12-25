@@ -45,6 +45,17 @@ final class access {
     }
 
     /**
+     * Whether what this browser keeps may be read and changed in the name of the session's account.
+     *
+     * A session opened with "Log in as", of any kind, belongs to somebody whose device this is not.
+     *
+     * @return bool
+     */
+    public static function is_own_device(): bool {
+        return self::is_allowed() && !\core\session\manager::is_loggedinas();
+    }
+
+    /**
      * Stops a request that may not manage display options.
      *
      * @throws \moodle_exception When {@see self::is_allowed()} says no.
@@ -57,5 +68,17 @@ final class access {
             throw new \moodle_exception('guestsarenotallowed');
         }
         throw new \moodle_exception('nopermissions', '', '', get_string('preferencespage', 'local_displayoptions'));
+    }
+
+    /**
+     * Stops a request that may not change what this device keeps.
+     *
+     * @throws \moodle_exception When {@see self::is_own_device()} says no.
+     */
+    public static function require_own_device(): void {
+        self::require_allowed();
+        if (!self::is_own_device()) {
+            throw new \moodle_exception('nopermissions', '', '', get_string('preferencespage', 'local_displayoptions'));
+        }
     }
 }

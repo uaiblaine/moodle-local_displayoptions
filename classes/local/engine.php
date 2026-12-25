@@ -16,8 +16,10 @@
 
 namespace local_displayoptions\local;
 
+use local_accessibility\colour\scheme;
 use local_accessibility\feature\base;
 use local_accessibility\feature\registry;
+use local_accessibility\hook_callbacks;
 use local_accessibility\preferences;
 
 /**
@@ -43,15 +45,37 @@ final class engine {
      */
     public const EVENT_CHANGED = 'local_accessibility:changed';
 
+    /** @var string The cookie where the engine keeps the options of somebody who is not logged in. */
+    public const COOKIE = 'local_accessibility';
+
+    /**
+     * @var array What the panel's script chooses by itself on a first visit, when the device asks for less motion or
+     *     more contrast: feature => value.
+     */
+    public const ADOPTS = ['motion' => 'on', 'colour' => 'highcontrast'];
+
     /** @var string The engine's component. */
     private const COMPONENT = 'local_accessibility';
 
     /** @var array The members of the engine this class calls, by class. */
     private const CONTRACT = [
-        preferences::class => ['enabled_ids', 'get', 'reset', 'site_default'],
+        preferences::class => [
+            'custom_scheme', 'enabled_ids', 'get', 'is_locked', 'reset', 'set', 'set_custom_scheme', 'site_default',
+        ],
         registry::class => ['get', 'tiles'],
-        base::class => ['label', 'value_label'],
+        base::class => ['label', 'validate', 'value_label'],
+        scheme::class => ['from_json', 'to_json'],
+        hook_callbacks::class => ['is_suppressed'],
     ];
+
+    /** @var int The longest cookie the engine reads, in characters; it takes a longer one for none. */
+    private const COOKIE_MAX = 2000;
+
+    /** @var string The preference where the engine keeps the colours a person made. */
+    private const OWN_COLOURS = 'local_accessibility_colourcustom';
+
+    /** @var string The preference of core's own Light and Dark, which the engine clears when a colour is chosen. */
+    private const COLOUR_MODE = 'theme_boost_colourmode';
 
     /**
      * The members in a contract that the code on this site does not have.
@@ -144,6 +168,180 @@ final class engine {
         }
         preferences::reset();
         return true;
+    }
+
+    /**
+     * Whether the engine draws its panel on a page.
+     *
+     * @param \moodle_page $page The page.
+     * @return bool
+     */
+    public static function is_on_page(\moodle_page $page): bool {
+        return self::is_available() && !hook_callbacks::is_suppressed($page);
+    }
+
+    /**
+     * The options a person may change on this site, each with its value for somebody who chose nothing.
+     *
+     * @return array Feature id => the site's default. A feature that is switched off or locked is not there.
+     */
+    public static function changeable(): array {
+        $defaults = [];
+        foreach (preferences::enabled_ids() as $id) {
+            if (!preferences::is_locked($id)) {
+                $defaults[$id] = preferences::site_default($id);
+            }
+        }
+        return $defaults;
+    }
+
+    /**
+     * The options in the engine's cookie, as far as they can be believed.
+     *
+     * The cookie is written by whoever holds the device. Only a feature a person may change here is taken, with one
+     * value the engine accepts for it; the rest is left out in silence. A value that is the site's default is nobody's
+     * choice, so it is left out too.
+     *
+     * @param string|null $cookie The cookie, decoded once; null when there is none.
+     * @return array|null A choice: feature id => value, and 'custom' => the colours a person made when 'colour' is
+     *     'custom'. Null when there is no cookie the engine would read.
+     */
+    public static function choice_in_cookie(?string $cookie): ?array {
+        $data = $cookie !== null && strlen($cookie) <= self::COOKIE_MAX ? json_decode($cookie, true) : null;
+        if (!is_array($data)) {
+            return null;
+        }
+        $choice = [];
+        foreach (self::changeable() as $id => $default) {
+            $value = $data[$id] ?? null;
+            if (is_string($value) && $value !== $default && registry::get($id)->validate($value)) {
+                $choice[$id] = $value;
+            }
+        }
+        return self::with_colours($choice, is_array($data['custom'] ?? null) ? self::scheme($data['custom']) : null);
+    }
+
+    /**
+     * The colours a person made that are in the engine's cookie, in use or not.
+     *
+     * @param string|null $cookie The cookie, as in {@see self::choice_in_cookie()}.
+     * @return array 'custom' => the colours; empty when there are none.
+     */
+    public static function colours_in_cookie(?string $cookie): array {
+        $data = $cookie !== null && strlen($cookie) <= self::COOKIE_MAX ? json_decode($cookie, true) : null;
+        $scheme = is_array($data) && is_array($data['custom'] ?? null) ? self::scheme($data['custom']) : null;
+        return array_diff_key(self::with_colours(['colour' => 'custom'], $scheme), ['colour' => true]);
+    }
+
+    /**
+     * The options that are on in the current account, in the form of {@see self::choice_in_cookie()}.
+     *
+     * @return array
+     */
+    public static function choice_in_account(): array {
+        $choice = [];
+        foreach (self::changeable() as $id => $default) {
+            $value = preferences::get($id);
+            if ($value !== $default) {
+                $choice[$id] = $value;
+            }
+        }
+        return self::with_colours($choice, preferences::custom_scheme());
+    }
+
+    /**
+     * Whether the current account has options of its own: one that is on, or colours the person made.
+     *
+     * @return bool
+     */
+    public static function account_has_options(): bool {
+        return self::count_on() > 0 || preferences::custom_scheme() !== null;
+    }
+
+    /**
+     * Writes a choice into the current account, through the engine and its refusals.
+     *
+     * @param array $choice A choice from {@see self::choice_in_cookie()}.
+     * @return array What was written: 'choice', and 'mode', the Light or Dark of core that a colour replaced.
+     */
+    public static function save_choice(array $choice): array {
+        $mode = get_user_preferences(self::COLOUR_MODE);
+        foreach ($choice as $id => $value) {
+            if ($id === 'custom') {
+                continue;
+            }
+            try {
+                if ($id === 'colour' && $value === 'custom') {
+                    preferences::set_custom_scheme(self::scheme($choice['custom']));
+                } else {
+                    preferences::set($id, $value);
+                }
+            } catch (\moodle_exception) {
+                // The administrator locked it after the cookie was read: one refused option does not stop the others.
+                unset($choice[$id]);
+            }
+        }
+        return ['choice' => self::with_colours($choice, preferences::custom_scheme()), 'mode' => $mode];
+    }
+
+    /**
+     * Takes out of the current account what {@see self::save_choice()} wrote, except what was changed since.
+     *
+     * @param array $saved What that method returned.
+     */
+    public static function take_back(array $saved): void {
+        $now = self::choice_in_account();
+        foreach ($saved['choice'] as $id => $value) {
+            if ($id === 'custom' || ($now[$id] ?? null) !== $value) {
+                continue;
+            }
+            if ($id !== 'colour') {
+                preferences::set($id, preferences::site_default($id));
+                continue;
+            }
+            if ($value === 'custom') {
+                if ($now['custom'] !== $saved['choice']['custom']) {
+                    continue;
+                }
+                // The engine removes these colours only in a reset, which would take the other options too.
+                unset_user_preference(self::OWN_COLOURS);
+            }
+            preferences::set($id, preferences::site_default($id));
+            if ($saved['mode'] !== null) {
+                set_user_preference(self::COLOUR_MODE, $saved['mode']);
+            }
+        }
+    }
+
+    /**
+     * A choice with the colours a person made beside 'custom', or without 'custom' when there are none.
+     *
+     * @param array $choice Feature id => value.
+     * @param scheme|null $scheme The colours.
+     * @return array
+     */
+    private static function with_colours(array $choice, ?scheme $scheme): array {
+        unset($choice['custom']);
+        if (($choice['colour'] ?? null) !== 'custom') {
+            return $choice;
+        }
+        if ($scheme === null) {
+            unset($choice['colour']);
+            return $choice;
+        }
+        $colours = json_decode($scheme->to_json(), true);
+        unset($colours['v']);
+        return $choice + ['custom' => $colours];
+    }
+
+    /**
+     * The colours a person made, read as the engine reads them from its cookie.
+     *
+     * @param array $colours The page, the text and the link, and whether they are exact.
+     * @return scheme|null Null when the engine refuses them.
+     */
+    private static function scheme(array $colours): ?scheme {
+        return scheme::from_json((string) json_encode(['v' => 1] + $colours));
     }
 
     /**

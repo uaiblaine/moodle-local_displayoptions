@@ -4,7 +4,7 @@ Fleet-wide standards live in `~/dev/CLAUDE.md`; this file keeps only what is tru
 
 Plugin context: a Moodle **local** plugin ("Display options"), private and in development, the companion of the
 plugin that draws and stores the accessibility options ("the engine": the one dependency in `version.php`). It gives
-those options a place in Moodle's own pages. It owns no data. Moodle **5.3** only
+those options a place in Moodle's own pages and decides how long a device keeps them. Moodle **5.3** only
 (`$plugin->supported = [503, 503]`), one job in `.github/workflows/ci.yml`. The approved plan is
 `docs/designs/accessibility-options/stage-2.md` in `moodle-dev`; this repository is built part by part from it.
 
@@ -67,11 +67,34 @@ mdl ci moodle-local_displayoptions --matrix                # tier 3 gate
   through `has_capability()` at the system context. `moodle/user:editownprofile` itself is not asked for, because this
   page is to be the only way back to a hidden tab.
 - **Nothing is drawn for a part that is not built**: no placeholder, no disabled control.
-- **The privacy provider is a null provider only while nothing is stored.** `tests/privacy/provider_test.php` fails on
-  the first write; the change that adds one replaces the provider.
+- **The server stores nothing about a person.** `tests/privacy/provider_test.php` fails on the first preference, table or
+  file; the change that adds one (the tab's place) gives the privacy provider its export and its deletes.
+- **How long a device keeps something is decided in `classes/local/device.php`**, and repeated in `amd/src/device.js` for
+  the moments between two pages. A rule changed in one is changed in the other. The three cookies are input.
+- **The login only marks the session; the first page after it does the work.** A login that ends in a request from
+  another site (SAML) arrives without our `SameSite=Lax` cookies, and `tool_mfa` opens the session on the password.
+- **Only what `changed` lists enters an account.** The rest of the engine's cookie may be somebody else's kept options.
+- **A page claims only what its own panel changed.** Its state is old as soon as another tab logs somebody in or out:
+  `device.js` once compared the cookie with what the page had seen, and a tab left open put one person's kept options
+  into the next person's account. Now a claim needs the panel's event, or a click in the panel at most ten seconds
+  before the page is left, and compares with the cookie at that click. `document.hasFocus()` is no use there: it is
+  already false in `pagehide`.
+- **Only the answer "Keep" creates a kept copy, and for an account the server writes it** (`keep_on_device`), from what
+  the account has. A page left open that refreshed the copy undid a "Stop keeping" made in another tab.
+- **What the engine adopts from the device is recognised by its values** (`engine::ADOPTS`), on the server: its script
+  saves and reloads before ours has started.
+- **An answer belongs to whoever gave it.** A visitor's "Keep" is not an account's, and a login starts a new visit.
+- **The hook that copies runs before the engine's own** (priority 200): its script adopts the device's settings for an
+  account that never had an option, and would lay them over the copy.
+- **Core writes its Light and Dark cookie on every page of a logged-in person, for a year, from what the page shows**, an
+  engine's colour included (`theme/boost/amd/src/colourmode.js`). That is why the logout removes it while one is on.
+- **"Log in as" of any kind has no device** (`access::is_own_device()`); the page's account part follows core's rule.
 
 ## Testing notes
 
 - `preferences.php` is `require()`d by `tests/preferences_page_test.php`; a redirect there is the error
   `redirecterrordetected`, so the notice is added before `redirect()` and read with `\core\notification::fetch()`.
 - PHPUnit sends no headers and runs no script: the panel opening from the link is checked in a browser.
+- `tests/classes/browser.php` stands in for the cookie class (`\core\di`): it keeps what the plugin sets, and `close()`
+  drops what ends with the browser. A test enters by `page()`, `complete_user_login()` and `require_logout()`.
+- A test of the script that logs in with `fetch()` loses the notice: the redirect it follows is the first page.

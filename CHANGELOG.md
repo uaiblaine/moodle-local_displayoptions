@@ -12,4 +12,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   names the member, string, cookie, event or id a new version of it changed.
 - "Accessibility options" under Preferences, "User account": how many options are on and which, "Change the options",
   "Turn all off", and what is kept and where.
-- The privacy statement: the plugin stores nothing of its own.
+- What a device keeps: a visitor's choice ends with the browser, or lasts 60 days from the last visit after "Keep",
+  asked once in a visit. Moodle's cookie for Light and Dark gets the same time while a colour of the engine is on.
+- At login, options chosen on the device in this visit enter an account that has none, with a notice and "Undo"; the
+  device forgets them unless the person asked to keep them.
+- In Preferences, "Keep on this device", "Stop keeping on this device" and "Delete everything".
+- The privacy statement: nothing about a person on the server, two cookies in the browser.

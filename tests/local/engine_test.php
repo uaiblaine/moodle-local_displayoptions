@@ -200,6 +200,51 @@ final class engine_test extends \advanced_testcase {
     }
 
     /**
+     * What a login wrote is taken back, and what the person changed since stays.
+     */
+    public function test_take_back_leaves_what_was_changed_since(): void {
+        set_user_preference('theme_boost_colourmode', 'dark');
+        set_config('enablecolourmodes', 1, 'theme_boost');
+        $colours = ['bg' => '#fff8e1', 'text' => '#222222', 'link' => '#003366', 'exact' => false];
+        $choice = ['size' => '150', 'align' => 'left', 'colour' => 'custom', 'custom' => $colours];
+
+        $saved = engine::save_choice($choice);
+        $this->assertSame(3, engine::count_on());
+        // Choosing a colour makes the engine forget core's own Light or Dark.
+        $this->assertNull(get_user_preferences('theme_boost_colourmode'));
+        engine::take_back($saved);
+        $this->assertSame([], engine::choice_in_account());
+        $this->assertFalse(engine::account_has_options());
+        $this->assertSame('dark', get_user_preferences('theme_boost_colourmode'));
+
+        $saved = engine::save_choice($choice);
+        preferences::set('align', 'right');
+        $mine = ['v' => 1, 'bg' => '#000000', 'text' => '#ffffff', 'link' => '#ffff00', 'exact' => true];
+        preferences::set_custom_scheme(\local_accessibility\colour\scheme::from_json(json_encode($mine)));
+        engine::take_back($saved);
+        $left = engine::choice_in_account();
+        $this->assertArrayNotHasKey('size', $left);
+        $this->assertSame('right', $left['align']);
+        $this->assertSame('#000000', $left['custom']['bg']);
+    }
+
+    /**
+     * An option the administrator locks between the reading and the writing is refused by the engine, and stops
+     * neither the others nor the page.
+     */
+    public function test_a_refused_option_does_not_stop_the_others(): void {
+        set_config('lock_align', 1, 'local_accessibility');
+        $saved = engine::save_choice(['align' => 'left', 'size' => '150', 'links' => 'nosuchvalue']);
+        $this->assertSame(['size' => '150'], $saved['choice']);
+        $this->assertSame(['size' => '150'], engine::choice_in_account());
+        $this->assertNull(get_user_preferences('local_accessibility_align'));
+        // One that is locked since is left where it is.
+        set_config('lock_size', 1, 'local_accessibility');
+        engine::take_back($saved);
+        $this->assertSame('150', get_user_preferences('local_accessibility_size'));
+    }
+
+    /**
      * A visitor and the guest have no account to clear, and are not told that something was turned off.
      */
     public function test_turn_all_off_is_for_an_account(): void {

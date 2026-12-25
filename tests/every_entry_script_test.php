@@ -43,6 +43,11 @@ final class every_entry_script_test extends \basic_testcase {
                 'version.php', // Not an entry script.
             ],
         ],
+        'services_ask_whose_device_it_is_then_the_context' => [
+            'globs' => ['classes/external/*.php'],
+            'pattern' => '/validate_parameters\(.*?\);\s*access::require_own_device\(\);\s*self::validate_context\(/s',
+            'exempt' => [],
+        ],
     ];
 
     /** @var array The only files that may name the engine; tests, and the mutations that prove them, may too. */

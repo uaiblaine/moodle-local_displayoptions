@@ -34,6 +34,9 @@
         * label - The option's name.
         * value - Its value, in words.
     * turnalloff - The context of core/single_button; null when nothing is on.
+    * device - What this device keeps, or an empty string when the session has no device of its own.
+    * hasbuttons - Whether there is a button about what is kept.
+    * buttons - Each one's context of core/single_button.
 
     Example context (json):
     {
@@ -52,10 +55,25 @@
             "label": "Turn all off",
             "type": "secondary",
             "params": [
-                {"name": "turnalloff", "value": "1"},
+                {"name": "action", "value": "turnalloff"},
                 {"name": "sesskey", "value": "abcdefghij"}
             ]
-        }
+        },
+        "device": "This device keeps nothing.",
+        "hasbuttons": true,
+        "buttons": [
+            {
+                "id": "single_button_example2",
+                "method": "post",
+                "url": "#",
+                "label": "Keep on this device",
+                "type": "secondary",
+                "params": [
+                    {"name": "action", "value": "keep"},
+                    {"name": "sesskey", "value": "abcdefghij"}
+                ]
+            }
+        ]
     }
 }}
 {{^available}}
@@ -86,7 +104,17 @@
 <div class="card mb-3">
     <div class="card-body">
         <h3 class="card-title h5">{{#str}}keptheading, local_displayoptions{{/str}}</h3>
-        <p class="mb-0">{{#str}}keptinaccount, local_displayoptions{{/str}}{{#hasoptions}} {{#str}}keptuntiloff, local_displayoptions{{/str}}{{/hasoptions}}</p>
+        <p>{{#str}}keptinaccount, local_displayoptions{{/str}}{{#hasoptions}} {{#str}}keptuntiloff, local_displayoptions{{/str}}{{/hasoptions}}</p>
+        {{#device}}
+        <p>{{device}}</p>
+        {{/device}}
+        {{#hasbuttons}}
+        <div class="d-flex flex-wrap gap-2">
+            {{#buttons}}
+            {{> core/single_button }}
+            {{/buttons}}
+        </div>
+        {{/hasbuttons}}
     </div>
 </div>
 {{/available}}
