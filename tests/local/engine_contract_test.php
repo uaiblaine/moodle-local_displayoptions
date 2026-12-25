@@ -38,14 +38,22 @@ use PHPUnit\Framework\Attributes\DataProvider;
 final class engine_contract_test extends \advanced_testcase {
     /** @var array Each member the adapter calls: whether it is static, its parameter types and its return type. */
     private const MEMBERS = [
+        preferences::class . '::custom_scheme' => [true, [], '?' . scheme::class],
         preferences::class . '::enabled_ids' => [true, [], 'array'],
         preferences::class . '::get' => [true, ['string'], 'string'],
+        preferences::class . '::is_locked' => [true, ['string'], 'bool'],
         preferences::class . '::reset' => [true, [], 'void'],
+        preferences::class . '::set' => [true, ['string', 'string'], 'void'],
+        preferences::class . '::set_custom_scheme' => [true, [scheme::class], 'void'],
         preferences::class . '::site_default' => [true, ['string'], 'string'],
         registry::class . '::get' => [true, ['string'], '?' . base::class],
         registry::class . '::tiles' => [true, ['array'], 'array'],
         base::class . '::label' => [false, [], 'string'],
+        base::class . '::validate' => [false, ['string'], 'bool'],
         base::class . '::value_label' => [false, ['string'], 'string'],
+        scheme::class . '::from_json' => [true, ['string'], '?self'],
+        scheme::class . '::to_json' => [false, [], 'string'],
+        hook_callbacks::class . '::is_suppressed' => [true, [\moodle_page::class], 'bool'],
     ];
 
     /** @var array The engine's strings the adapter prints. */
@@ -126,13 +134,19 @@ final class engine_contract_test extends \advanced_testcase {
         $this->assertSame($expected, $lookedfor);
 
         $code = php_strip_whitespace(dirname(__DIR__, 2) . '/classes/local/engine.php');
-        preg_match_all('/\b(preferences|registry)::(\w+)\(/', $code, $static, PREG_SET_ORDER);
-        preg_match_all('/->(\w+)\(/', $code, $instance);
-        $called = array_map(
-            fn($match) => ($match[1] === 'preferences' ? preferences::class : registry::class) . '::' . $match[2],
-            $static
-        );
-        $called = array_merge($called, array_map(fn($method) => base::class . '::' . $method, $instance[1]));
+        $classes = [
+            'hook_callbacks' => hook_callbacks::class,
+            'preferences' => preferences::class,
+            'registry' => registry::class,
+            'scheme' => scheme::class,
+        ];
+        preg_match_all('/(?<![\w:>])(' . implode('|', array_keys($classes)) . ')::(\w+)\(/', $code, $static, PREG_SET_ORDER);
+        preg_match_all('/(\$\w+)?->(\w+)\(/', $code, $instance, PREG_SET_ORDER);
+        $called = array_map(fn($match) => $classes[$match[1]] . '::' . $match[2], $static);
+        $called = array_merge($called, array_map(
+            fn($match) => ($match[1] === '$scheme' ? scheme::class : base::class) . '::' . $match[2],
+            $instance
+        ));
         $called = array_values(array_unique($called));
         sort($called);
         $this->assertSame($expected, $called);
@@ -247,6 +261,49 @@ final class engine_contract_test extends \advanced_testcase {
         } finally {
             $_COOKIE = $before;
         }
+    }
+
+    /**
+     * The engine reads a cookie as long as the adapter says, and none that is longer.
+     */
+    public function test_the_visitors_cookie_keeps_its_limit(): void {
+        $limit = (new \ReflectionClassConstant(engine::class, 'COOKIE_MAX'))->getValue();
+        $theirs = (new \ReflectionClassConstant(preferences::class, 'COOKIE_MAX'))->getValue();
+        $this->assertSame($limit, $theirs, self::changed('preferences::COOKIE_MAX'));
+    }
+
+    /**
+     * A person's own colours are the same after they were read and written again, so a cookie that is sent on every
+     * page does not drift, and the panel's script writes them with these names.
+     */
+    public function test_own_colours_survive_being_written_again(): void {
+        $this->assertSame(engine::COOKIE, preferences::COOKIE);
+        foreach (['#ffffff', '#000000', '#808080', '#fbf3df', '#123456'] as $page) {
+            foreach (['#777777', '#ff0000', '#ffff00'] as $text) {
+                foreach ([false, true] as $exact) {
+                    $colours = ['bg' => $page, 'text' => $text, 'link' => '#0b5fff', 'exact' => $exact];
+                    $once = engine::choice_in_cookie(json_encode(['colour' => 'custom', 'custom' => $colours]));
+                    $this->assertSame($once, engine::choice_in_cookie(json_encode($once)), self::changed('its own colours'));
+                    if ($once) {
+                        $this->assertSame(['bg', 'text', 'link', 'exact'], array_keys($once['custom']));
+                    }
+                }
+            }
+        }
+        $this->assertStringContainsString('data.custom = scheme', $this->engine_file('amd/src/store.js'));
+        $this->assertStringContainsString("data.colour = 'custom'", $this->engine_file('amd/src/store.js'));
+    }
+
+    /**
+     * On a first visit the panel's script adopts these settings of the device, and no other, when it has no cookie.
+     */
+    public function test_the_script_adopts_the_same_settings(): void {
+        $script = $this->engine_file('amd/src/panel.js');
+        preg_match_all('/\bwants\.(\w+) = \'(\w+)\';/', $script, $found);
+        $adopts = array_combine($found[1], $found[2]);
+        $this->assertSame(engine::ADOPTS, $adopts, self::changed('what its script adopts from the device'));
+        // Only without a cookie: never over options that somebody kept.
+        $this->assertStringContainsString("!document.cookie.includes(config.cookie + '=')", $script);
     }
 
     /**

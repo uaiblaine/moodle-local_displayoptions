@@ -18,6 +18,8 @@ namespace local_displayoptions;
 
 use core\session\manager;
 use local_accessibility\preferences;
+use local_displayoptions\local\device;
+use local_displayoptions\tests\browser;
 use PHPUnit\Framework\Attributes\CoversFunction;
 use PHPUnit\Framework\Attributes\CoversClass;
 
@@ -40,12 +42,22 @@ final class preferences_page_test extends \advanced_testcase {
     /** @var string The address of the page, below the site's own. */
     private const URL = '/local/displayoptions/preferences.php';
 
+    /** @var array Core's cookies before the test. */
+    private array $cookies;
+
     /**
-     * Every test changes the session's user.
+     * Every test changes the session's user, and some the browser's cookies.
      */
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        $this->cookies = $_COOKIE;
+    }
+
+    #[\Override]
+    protected function tearDown(): void {
+        $_COOKIE = $this->cookies;
+        parent::tearDown();
     }
 
     /**
@@ -121,12 +133,22 @@ final class preferences_page_test extends \advanced_testcase {
     }
 
     /**
+     * What a press of a button of the page sends.
+     *
+     * @param string $action The button's action.
+     * @return array The body of the request.
+     */
+    private function press(string $action): array {
+        return ['action' => $action, 'sesskey' => sesskey()];
+    }
+
+    /**
      * What a press of "Turn all off" sends.
      *
      * @return array The body of the request.
      */
     private function press_turn_all_off(): array {
-        return ['turnalloff' => '1', 'sesskey' => sesskey()];
+        return $this->press('turnalloff');
     }
 
     /**
@@ -312,7 +334,7 @@ final class preferences_page_test extends \advanced_testcase {
         $this->assertStringContainsString(self::URL . '"', $form[0]);
         $this->assertStringNotContainsString('sesskey=', $form[0]);
         $this->assertStringContainsString('name="sesskey" value="' . sesskey() . '"', $form[0]);
-        $this->assertStringContainsString('name="turnalloff" value="1"', $form[0]);
+        $this->assertStringContainsString('name="action" value="turnalloff"', $form[0]);
     }
 
     /**
@@ -334,7 +356,7 @@ final class preferences_page_test extends \advanced_testcase {
         $html = $this->visit();
         $this->assertStringContainsString('No options are on', $html);
         $this->assertStringContainsString('Change the options', $html);
-        $this->assertStringNotContainsString('name="turnalloff"', $html);
+        $this->assertStringNotContainsString('value="turnalloff"', $html);
         // The page does not name a button it does not show.
         $this->assertStringContainsString(get_string('keptinaccount', 'local_displayoptions'), $html);
         $this->assertStringNotContainsString(get_string('keptuntiloff', 'local_displayoptions'), $html);
@@ -377,14 +399,117 @@ final class preferences_page_test extends \advanced_testcase {
      */
     public function test_turn_all_off_needs_a_post_with_the_key(): void {
         $user = $this->user_with_options();
-        $this->assertSame('missingparam', $this->refusal([], ['turnalloff' => '1']));
-        $this->assertSame('invalidsesskey', $this->refusal([], ['turnalloff' => '1', 'sesskey' => 'wrong']));
+        $this->assertSame('missingparam', $this->refusal([], ['action' => 'turnalloff']));
+        $this->assertSame('invalidsesskey', $this->refusal([], ['action' => 'turnalloff', 'sesskey' => 'wrong']));
         $this->assertSame('', $this->refusal($this->press_turn_all_off()));
         $this->assertSame('left', $this->stored($user, 'align'));
         $this->assertSame([], \core\notification::fetch());
 
         $this->assertSame('redirecterrordetected', $this->refusal([], $this->press_turn_all_off()));
         $this->assertFalse($this->stored($user, 'align'));
+    }
+
+    /**
+     * "Keep on this device" and its way back: the page says which one is true and offers the other.
+     */
+    public function test_keep_and_stop_keeping_on_this_device(): void {
+        $browser = browser::open();
+        $this->user_with_options();
+        $html = $this->visit();
+        $this->assertStringContainsString(get_string('devicenotkept', 'local_displayoptions'), $html);
+        $this->assertStringContainsString('value="keep"', $html);
+        $this->assertStringNotContainsString('value="forget"', $html);
+
+        // Without the key, or by a link, nothing is kept.
+        $this->assertSame('missingparam', $this->refusal([], ['action' => 'keep']));
+        $this->assertSame('', $this->refusal($this->press('keep')));
+        $this->assertNull($browser->get(device::KEPT));
+
+        $this->assertSame('redirecterrordetected', $this->refusal([], $this->press('keep')));
+        $this->assertSame(['align' => 'left', 'links' => 'underline'], $this->in_order($browser->options()));
+        $html = $this->visit();
+        $this->assertStringContainsString(get_string('devicekept', 'local_displayoptions', 60), $html);
+        $this->assertStringContainsString('value="forget"', $html);
+        $this->assertStringNotContainsString('value="keep"', $html);
+
+        $this->assertSame('redirecterrordetected', $this->refusal([], $this->press('forget')));
+        $this->assertNull($browser->options());
+        $this->assertNull($browser->get(device::KEPT));
+        $this->assertStringContainsString('2 options are on', $this->visit());
+    }
+
+    /**
+     * "Delete everything" takes the options out of the account and off the device, and is not offered with nothing
+     * to delete.
+     */
+    public function test_delete_everything(): void {
+        $browser = browser::open();
+        $user = $this->user_with_options();
+        device::keep();
+        $this->assertStringContainsString('value="deleteall"', $this->visit());
+        $this->assertSame('invalidsesskey', $this->refusal([], ['action' => 'deleteall', 'sesskey' => 'wrong']));
+        $this->assertSame('left', $this->stored($user, 'align'));
+
+        $this->assertSame('redirecterrordetected', $this->refusal([], $this->press('deleteall')));
+        $this->assertFalse($this->stored($user, 'align'));
+        $this->assertNull($browser->options());
+        $this->assertNull($browser->get(device::KEPT));
+        $this->assertStringNotContainsString('value="deleteall"', $this->visit());
+
+        // Colours a person made are kept with no option on, and so is an answer with nothing on.
+        $scheme = \local_accessibility\colour\scheme::custom('#ffffff', '#000000', '#0000ee', true);
+        preferences::set_custom_scheme($scheme);
+        preferences::set('colour', 'default');
+        $this->assertStringContainsString('value="deleteall"', $this->visit());
+        preferences::reset();
+        device::keep();
+        $this->assertStringContainsString('value="deleteall"', $this->visit());
+    }
+
+    /**
+     * In a "Log in as" of the whole site the account's options may be cleared, as before, and the device, which is
+     * the administrator's, is neither shown nor changed.
+     */
+    public function test_the_device_is_not_the_borrowed_accounts(): void {
+        $browser = browser::open();
+        $student = $this->user_with_options();
+        $this->setAdminUser();
+        device::keep();
+        $mark = $browser->get(device::KEPT);
+        manager::loginas($student->id, \context_system::instance());
+        $html = $this->visit();
+        foreach (['devicenotkept', 'keepondevice', 'stopkeeping'] as $string) {
+            $this->assertStringNotContainsString(get_string($string, 'local_displayoptions'), $html);
+        }
+        foreach (['keep', 'forget'] as $action) {
+            $this->assertSame('nopermissions', $this->refusal([], $this->press($action)));
+        }
+        $this->assertSame('redirecterrordetected', $this->refusal([], $this->press('deleteall')));
+        $this->assertFalse($this->stored($student, 'align'));
+        $this->assertSame($mark, $browser->get(device::KEPT));
+
+        $this->setUser($student);
+        $this->assertSame('redirecterrordetected', $this->refusal([], $this->press('keep')));
+    }
+
+    /**
+     * An action the page does not know changes nothing.
+     */
+    public function test_an_unknown_action_is_only_the_page(): void {
+        $user = $this->user_with_options();
+        $this->assertSame('', $this->refusal([], $this->press('nothing')));
+        $this->assertSame('left', $this->stored($user, 'align'));
+    }
+
+    /**
+     * An array in the order of its keys.
+     *
+     * @param array $values The array.
+     * @return array
+     */
+    private function in_order(array $values): array {
+        ksort($values);
+        return $values;
     }
 
     /**
@@ -419,7 +544,7 @@ final class preferences_page_test extends \advanced_testcase {
         $html = $this->visit();
         $this->assertStringContainsString($sentence, $html);
         $this->assertStringNotContainsString('Change the options', $html);
-        $this->assertStringNotContainsString('name="turnalloff"', $html);
+        $this->assertStringNotContainsString('value="turnalloff"', $html);
         $this->assertStringNotContainsString('What is kept', $html);
         $this->assertSame([self::URL], $this->entries());
 

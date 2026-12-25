@@ -25,6 +25,7 @@
  */
 
 use local_displayoptions\local\access;
+use local_displayoptions\local\device;
 use local_displayoptions\local\engine;
 use local_displayoptions\output\preferences_page;
 
@@ -44,10 +45,22 @@ $PAGE->set_title($title);
 $PAGE->set_heading(fullname($USER, true));
 $PAGE->navbar->includesettingsbase = true;
 
-if (data_submitted() && optional_param('turnalloff', false, PARAM_BOOL)) {
+$action = data_submitted() ? optional_param('action', '', PARAM_ALPHA) : '';
+if ($action !== '') {
     require_sesskey();
-    if (engine::turn_all_off()) {
-        \core\notification::success(get_string('turnedoff', 'local_displayoptions'));
+    if ($action !== 'turnalloff' && $action !== 'deleteall') {
+        access::require_own_device();
+    }
+    $done = match ($action) {
+        'turnalloff' => engine::turn_all_off() ? get_string('turnedoff', 'local_displayoptions') : '',
+        'keep' => device::keep() ? get_string('keptnow', 'local_displayoptions') : '',
+        'forget' => device::forget() ? get_string('forgotten', 'local_displayoptions') : '',
+        'deleteall' => in_array(true, [engine::turn_all_off(), device::forget()], true)
+            ? get_string('deletedall', 'local_displayoptions') : '',
+        default => '',
+    };
+    if ($done !== '') {
+        \core\notification::success($done);
         redirect($url);
     }
 }

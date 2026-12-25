@@ -16,6 +16,7 @@
 
 namespace local_displayoptions\output;
 
+use local_displayoptions\local\device;
 use local_displayoptions\local\engine;
 
 /**
@@ -49,13 +50,17 @@ final class preferences_page implements \renderable, \templatable {
         }
         $options = engine::options_on();
         $count = count($options);
-        // The key goes in the form's body: single_button adds it to a form that posts.
-        $button = new \single_button(
-            new \moodle_url($this->url, ['turnalloff' => 1]),
-            get_string('turnalloff', 'local_displayoptions'),
-            'post',
-            \single_button::BUTTON_SECONDARY
-        );
+        $iskept = device::is_kept_for_account();
+        $buttons = [];
+        if (!$iskept && $count > 0 && device::can_keep()) {
+            $buttons[] = $this->button('keep', get_string('keepondevice', 'local_displayoptions'), $output);
+        }
+        if ($iskept) {
+            $buttons[] = $this->button('forget', get_string('stopkeeping', 'local_displayoptions'), $output);
+        }
+        if ($iskept || engine::account_has_options()) {
+            $buttons[] = $this->button('deleteall', get_string('deleteall', 'local_displayoptions'), $output);
+        }
         return [
             'available' => true,
             'panelid' => engine::PANEL_ID,
@@ -66,7 +71,29 @@ final class preferences_page implements \renderable, \templatable {
             },
             'hasoptions' => $count > 0,
             'options' => $options,
-            'turnalloff' => $count > 0 ? $button->export_for_template($output) : null,
+            'turnalloff' => $count > 0
+                ? $this->button('turnalloff', get_string('turnalloff', 'local_displayoptions'), $output)
+                : null,
+            'device' => match (true) {
+                $iskept => get_string('devicekept', 'local_displayoptions', device::DAYS),
+                device::can_keep() => get_string('devicenotkept', 'local_displayoptions'),
+                default => '',
+            },
+            'hasbuttons' => (bool) $buttons,
+            'buttons' => $buttons,
         ];
+    }
+
+    /**
+     * A button that sends an action to the page. The session's key goes in the form's body.
+     *
+     * @param string $action The action, as preferences.php knows it.
+     * @param string $label The button's name.
+     * @param \renderer_base $output The renderer.
+     * @return \stdClass The context of core/single_button.
+     */
+    private function button(string $action, string $label, \renderer_base $output): \stdClass {
+        $url = new \moodle_url($this->url, ['action' => $action]);
+        return (new \single_button($url, $label, 'post', \single_button::BUTTON_SECONDARY))->export_for_template($output);
     }
 }
