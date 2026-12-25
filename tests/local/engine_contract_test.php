@@ -16,6 +16,10 @@
 
 namespace local_displayoptions\local;
 
+use core\hook\output\before_footer_html_generation;
+use core\hook\output\before_html_attributes;
+use core\hook\output\before_http_headers;
+use core\hook\output\before_standard_head_html_generation;
 use local_accessibility\colour\scheme;
 use local_accessibility\feature\base;
 use local_accessibility\feature\registry;
@@ -53,6 +57,10 @@ final class engine_contract_test extends \advanced_testcase {
         base::class . '::value_label' => [false, ['string'], 'string'],
         scheme::class . '::from_json' => [true, ['string'], '?self'],
         scheme::class . '::to_json' => [false, [], 'string'],
+        hook_callbacks::class . '::before_http_headers' => [true, [before_http_headers::class], 'void'],
+        hook_callbacks::class . '::footer' => [true, [before_footer_html_generation::class], 'void'],
+        hook_callbacks::class . '::head' => [true, [before_standard_head_html_generation::class], 'void'],
+        hook_callbacks::class . '::html_attributes' => [true, [before_html_attributes::class], 'void'],
         hook_callbacks::class . '::is_suppressed' => [true, [\moodle_page::class], 'bool'],
     ];
 
@@ -145,7 +153,7 @@ final class engine_contract_test extends \advanced_testcase {
         $called = array_map(fn($match) => $classes[$match[1]] . '::' . $match[2], $static);
         $called = array_merge($called, array_map(
             fn($match) => ($match[1] === '$scheme' ? scheme::class : base::class) . '::' . $match[2],
-            $instance
+            array_filter($instance, fn($match) => $match[1] !== '$page')
         ));
         $called = array_values(array_unique($called));
         sort($called);
@@ -304,6 +312,35 @@ final class engine_contract_test extends \advanced_testcase {
         $this->assertSame(engine::ADOPTS, $adopts, self::changed('what its script adopts from the device'));
         // Only without a cookie: never over options that somebody kept.
         $this->assertStringContainsString("!document.cookie.includes(config.cookie + '=')", $script);
+    }
+
+    /**
+     * The engine still has no way for a page to ask for the panel, so login_screens is needed.
+     *
+     * When this fails, read what the new hook offers. If a page with the layout "embedded" can ask with it, subscribe to
+     * it, require that version of the engine, and delete login_screens, engine::draw() and what leads to them.
+     */
+    public function test_the_engine_still_has_no_hook_to_ask_for_the_panel(): void {
+        $page = new \moodle_page();
+        $page->set_pagelayout('embedded');
+        $this->assertTrue(hook_callbacks::is_suppressed($page), self::changed('the layouts it leaves alone'));
+        $root = \core_component::get_component_directory('local_accessibility');
+        $this->assertSame([], glob($root . '/classes/hook/*.php'), self::changed('what others can ask of it: it has a hook'));
+    }
+
+    /**
+     * The floating button has the class that styles.css hides it by.
+     */
+    public function test_the_floating_button_keeps_its_class(): void {
+        $class = 'local-accessibility-launcher';
+        $this->assertStringContainsString(
+            '<button type="button" class="' . $class . ' ',
+            $this->engine_file('templates/panel.mustache'),
+            self::changed("the class of its floating button, $class, in templates/panel.mustache")
+        );
+        $styles = file_get_contents(dirname(__DIR__, 2) . '/styles.css');
+        $this->assertStringContainsString('.local_displayoptions-has-entry ~ .' . $class . ' {', $styles);
+        $this->assertSame(1, substr_count($styles, 'local-accessibility'));
     }
 
     /**

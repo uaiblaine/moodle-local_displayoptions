@@ -22,6 +22,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use local_displayoptions\hook_callbacks;
 use local_displayoptions\local\access;
 use local_displayoptions\local\tab;
 
@@ -58,6 +59,16 @@ function local_displayoptions_extend_navigation_user_settings(
             'local_displayoptions'
         );
     }
+}
+
+/**
+ * Adds the entry to the navbar, beside "Log in", for somebody who is not logged in.
+ *
+ * @param renderer_base $renderer The renderer of the page.
+ * @return string HTML; empty for an account.
+ */
+function local_displayoptions_render_navbar_output(renderer_base $renderer): string {
+    return hook_callbacks::navbar($renderer);
 }
 
 /**

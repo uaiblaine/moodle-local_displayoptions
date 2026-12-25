@@ -33,7 +33,32 @@ $callbacks = [
         'priority' => 200,
     ],
     [
+        'hook' => \core\hook\output\before_html_attributes::class,
+        'callback' => [\local_displayoptions\hook_callbacks::class, 'before_html_attributes'],
+        // The engine's own: after Boost's (100), which names Light or Dark first.
+        'priority' => 50,
+    ],
+    [
+        'hook' => \core\hook\output\before_standard_head_html_generation::class,
+        'callback' => [\local_displayoptions\hook_callbacks::class, 'before_standard_head_html_generation'],
+    ],
+    [
+        'hook' => \core\hook\output\before_standard_top_of_body_html_generation::class,
+        'callback' => [\local_displayoptions\hook_callbacks::class, 'before_standard_top_of_body_html_generation'],
+    ],
+    [
         'hook' => \core\hook\output\before_footer_html_generation::class,
         'callback' => [\local_displayoptions\hook_callbacks::class, 'before_footer_html_generation'],
+        // Before the engine's own callback (100): what hides its floating button has to come before the button.
+        'priority' => 200,
+    ],
+    // Core never calls the two below on a site without the plugin that asks.
+    [
+        'hook' => \auth_loginsteps\hook\band_link::class,
+        'callback' => [\local_displayoptions\hook_callbacks::class, 'band_link'],
+    ],
+    [
+        'hook' => \theme_dimensions\hook\display_row::class,
+        'callback' => [\local_displayoptions\hook_callbacks::class, 'display_row'],
     ],
 ];

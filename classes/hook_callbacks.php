@@ -16,12 +16,20 @@
 
 namespace local_displayoptions;
 
+use auth_loginsteps\hook\band_link;
 use core\hook\output\before_footer_html_generation;
+use core\hook\output\before_html_attributes;
 use core\hook\output\before_http_headers;
+use core\hook\output\before_standard_head_html_generation;
+use core\hook\output\before_standard_top_of_body_html_generation;
 use local_displayoptions\local\device;
 use local_displayoptions\local\engine;
+use local_displayoptions\local\entries;
+use local_displayoptions\local\login_screens;
 use local_displayoptions\output\device_notices;
+use local_displayoptions\output\entry;
 use local_displayoptions\output\tab;
+use theme_dimensions\hook\display_row;
 
 /**
  * What this plugin does on every page of the site.
@@ -39,6 +47,74 @@ final class hook_callbacks {
     public static function before_http_headers(before_http_headers $hook): void {
         if (self::is_installed()) {
             device::on_page();
+            login_screens::draw($hook);
+        }
+    }
+
+    /**
+     * Puts the options that are on in the html tag of a screen of auth_loginsteps.
+     *
+     * @param before_html_attributes $hook The hook.
+     */
+    public static function before_html_attributes(before_html_attributes $hook): void {
+        if (self::is_installed()) {
+            login_screens::draw($hook);
+        }
+    }
+
+    /**
+     * Adds what the options need in the head of a screen of auth_loginsteps.
+     *
+     * @param before_standard_head_html_generation $hook The hook.
+     */
+    public static function before_standard_head_html_generation(before_standard_head_html_generation $hook): void {
+        if (self::is_installed()) {
+            login_screens::draw($hook);
+        }
+    }
+
+    /**
+     * Puts the entry on the login page, before the form in the reading order.
+     *
+     * @param before_standard_top_of_body_html_generation $hook The hook.
+     */
+    public static function before_standard_top_of_body_html_generation(
+        before_standard_top_of_body_html_generation $hook
+    ): void {
+        if (self::is_installed() && entries::take_login($hook->renderer->get_page())) {
+            $hook->add_html($hook->renderer->render(new entry(false)));
+        }
+    }
+
+    /**
+     * The entry in the navbar, for somebody who is not logged in.
+     *
+     * @param \renderer_base $renderer The renderer of the page.
+     * @return string HTML; empty for an account, and on a page without the panel.
+     */
+    public static function navbar(\renderer_base $renderer): string {
+        return self::is_installed() && entries::take_navbar($renderer->get_page()) ? $renderer->render(new entry(true)) : '';
+    }
+
+    /**
+     * Gives the band of a screen of auth_loginsteps its link.
+     *
+     * @param band_link $hook The hook.
+     */
+    public static function band_link(band_link $hook): void {
+        if (self::is_installed()) {
+            entries::answer_band($hook);
+        }
+    }
+
+    /**
+     * Gives the profile layer of theme_dimensions its row.
+     *
+     * @param display_row $hook The hook.
+     */
+    public static function display_row(display_row $hook): void {
+        if (self::is_installed()) {
+            entries::answer_row($hook);
         }
     }
 
@@ -52,6 +128,13 @@ final class hook_callbacks {
         if (!self::is_installed() || !engine::is_on_page($page)) {
             return;
         }
+        if (entries::has($page)) {
+            // Before the engine's own HTML: the rule in styles.css hides the floating button that comes after this. The
+            // script takes the class away while no link is in sight.
+            $hook->add_html('<div class="local_displayoptions-has-entry" hidden></div>');
+            $page->requires->js_call_amd('local_displayoptions/entry', 'init', [engine::PANEL_ID, engine::EVENT_OPEN]);
+        }
+        login_screens::draw($hook);
         $data = device::for_script();
         if ($data === null) {
             return;

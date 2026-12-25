@@ -86,3 +86,102 @@
 .modal-open .local_displayoptions-tab {
     visibility: hidden;
 }
+
+/* The entry on the login page: over the start of the page and not in its flow, so that the page keeps its height. */
+.local_displayoptions-login {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: flex-end;
+    height: 0;
+    padding-inline: 1rem;
+}
+
+.local_displayoptions-login .btn {
+    flex: none;
+    align-self: flex-start;
+    margin-block-start: 0.75rem;
+}
+
+/* Its room, over the form of Boost and over the box of Boost Union's older arrangement. */
+.local_displayoptions-login ~ #page .login-layout-right,
+.local_displayoptions-login ~ #page .login-wrapper {
+    padding-block-start: 4.5rem;
+}
+
+/* The entry in the navbar. */
+.local_displayoptions-navbar {
+    display: flex;
+    align-items: center;
+}
+
+.local_displayoptions-navbar .nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--bs-border-radius);
+    white-space: nowrap;
+}
+
+/* As specific as Boost's own rules for a link here, which the theme's sheet has after these, and a tag more. Lower than the
+   navbar, so that the ring of the focus is seen all around. */
+.navbar #usernavigation .local_displayoptions-navbar a.nav-link {
+    height: 48px;
+    margin-inline-end: 0.5rem;
+}
+
+/* A coloured navbar gives its links one ink; the ink of a hovered or focused link is for a light one. */
+.local_displayoptions-navbar .nav-link:hover,
+.local_displayoptions-navbar .nav-link:focus {
+    color: var(--bs-nav-link-color);
+    text-decoration: none;
+}
+
+.local_displayoptions-navbar .nav-link:hover span,
+.local_displayoptions-navbar .nav-link:focus span {
+    text-decoration: underline;
+}
+
+.local_displayoptions-navbar .nav-link:focus-visible {
+    box-shadow: inset 0 0 0 2px currentcolor;
+}
+
+/* On a phone the icon stands for the words, which a screen reader still reads. It gives up its room as the text grows,
+   from 44 pixels down to the icon alone: at 200 % it would push "Log in" out of the screen. */
+@media (max-width: 575.98px) {
+    .navbar #usernavigation .local_displayoptions-navbar a.nav-link {
+        min-width: calc(60px - 1rem);
+        padding-inline: 0;
+        margin-inline-end: 0;
+    }
+
+    .local_displayoptions-navbar .nav-link .icon {
+        margin: 0;
+    }
+
+    .local_displayoptions-navbar .nav-link span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+
+/* A page with an entry does not need the engine's floating button, which comes after this mark. */
+.local_displayoptions-has-entry ~ .local-accessibility-launcher {
+    display: none;
+}
+
+/* The notices on a screen of auth_loginsteps with two columns, which carry the room at the sides themselves. */
+.auth-loginsteps-shell__body--split > [data-region="local_displayoptions-notice"] {
+    align-self: center;
+    width: calc(100% - 3.5rem);
+    margin-block-start: 0.75rem;
+}
+
+@media (max-width: 688.98px) {
+    .auth-loginsteps-shell__body--split > [data-region="local_displayoptions-notice"] {
+        max-width: 22.5rem;
+    }
+}

@@ -38,8 +38,7 @@
         * hasbuttons - Whether it has buttons.
         * buttons - The buttons.
             * action - What it does.
-            * label - Its name.
-            * isprimary - Whether it is the main one.
+            * label - Its name. The two answers look alike: which one is right depends on whose computer it is.
         * isclosable - Whether it can be closed without a button of its own.
 
     Example context (json):
@@ -53,8 +52,8 @@
                 "link": {"url": "#", "label": "Your preferences"},
                 "hasbuttons": true,
                 "buttons": [
-                    {"action": "keep", "label": "Keep", "isprimary": true},
-                    {"action": "now", "label": "Only now", "isprimary": false}
+                    {"action": "keep", "label": "Keep"},
+                    {"action": "now", "label": "Only now"}
                 ],
                 "isclosable": false
             }
@@ -70,7 +69,7 @@
             {{#hasbuttons}}
             <div class="d-flex flex-wrap gap-2 mt-2">
                 {{#buttons}}
-                <button type="button" class="btn btn-sm {{#isprimary}}btn-primary{{/isprimary}}{{^isprimary}}btn-secondary{{/isprimary}}" data-action="{{action}}">{{label}}</button>
+                <button type="button" class="btn btn-sm btn-secondary" data-action="{{action}}">{{label}}</button>
                 {{/buttons}}
             </div>
             {{/hasbuttons}}
