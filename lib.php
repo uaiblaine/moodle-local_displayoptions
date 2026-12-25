@@ -1,0 +1,60 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Callbacks that core calls by name.
+ *
+ * @package    local_displayoptions
+ * @copyright  2026 Anderson Blaine
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+use local_displayoptions\local\access;
+
+/**
+ * Adds the page to Preferences, under "User account".
+ *
+ * Core calls this for whoever's preferences are on the page, an administrator looking at somebody else's included.
+ *
+ * @param navigation_node $usersetting The "Preferences" node.
+ * @param stdClass $user The account the preferences belong to.
+ * @param context_user $usercontext The context of that account.
+ * @param stdClass $course The current course.
+ * @param context_course $coursecontext The context of the course.
+ */
+function local_displayoptions_extend_navigation_user_settings(
+    navigation_node $usersetting,
+    stdClass $user,
+    context_user $usercontext,
+    stdClass $course,
+    context_course $coursecontext
+): void {
+    global $USER;
+
+    if ((int) $user->id !== (int) $USER->id || !access::is_allowed()) {
+        return;
+    }
+    $useraccount = $usersetting->get('useraccount');
+    if ($useraccount) {
+        $useraccount->add(
+            get_string('preferencespage', 'local_displayoptions'),
+            new moodle_url('/local/displayoptions/preferences.php'),
+            navigation_node::TYPE_SETTING,
+            null,
+            'local_displayoptions'
+        );
+    }
+}
