@@ -1,0 +1,77 @@
+# Claude instructions for `local_displayoptions`
+
+Fleet-wide standards live in `~/dev/CLAUDE.md`; this file keeps only what is true for this plugin.
+
+Plugin context: a Moodle **local** plugin ("Display options"), private and in development, the companion of the
+plugin that draws and stores the accessibility options ("the engine": the one dependency in `version.php`). It gives
+those options a place in Moodle's own pages. It owns no data. Moodle **5.3** only
+(`$plugin->supported = [503, 503]`), one job in `.github/workflows/ci.yml`. The approved plan is
+`docs/designs/accessibility-options/stage-2.md` in `moodle-dev`; this repository is built part by part from it.
+
+## Agent orchestration budget (fleet rule, repeated here on purpose)
+
+Section 6 of `~/dev/CLAUDE.md` (`moodle-dev/CLAUDE.fleet.md`) is the authority and says why.
+This short copy reaches sessions that do not load that file: cloud sessions and checkouts
+outside `~/dev`. Every subagent gets the model and effort of its role from its agent
+definition, and none runs on the session model.
+
+| Role | model | effort | agent |
+|---|---|---|---|
+| Mechanical sweeps, greps, renames, counts, log reading | `haiku` | `medium` | `fleet-sweeper` |
+| Checklists against evidence (handoff counts, spec lines against a sweep log, lang lockstep) | `haiku` | `high` | `fleet-checker` |
+| Readers, measurers, graders | `sonnet` | `medium` | `fleet-reader` |
+| Refuters and verifiers of a blocking finding | `sonnet` | `high` | `fleet-verifier` |
+| Well-scoped implementation (established cause, settled design, written recipe) | `sonnet` | `medium` | `fleet-fixer` |
+| Non-trivial implementation (open design, several files, long tasks) | `opus` | `medium`, `high` for tier 3 | `fleet-implementer` |
+| Consolidators, critics, estimators, ADR and documentation drafters | `opus` | `medium` | `fleet-synthesist` |
+
+- Launch the `Agent` tool with `subagent_type: "fleet-*"`; the definition carries the role's
+  model and effort (`mdl claude-setup` installs them). Where they are not installed, pass
+  `model` and `effort`. Aliases only; never `fable`; raise an implementer to `high` for a tier-3
+  change (SQL, upgrade steps, privacy, web services, authentication, capabilities, file serving),
+  to `xhigh` only for a long-horizon task whose prompt says why; never `xhigh`/`max` on Sonnet or
+  Haiku.
+- No long command inside a subagent: `mdl ci --matrix`, `mdl mutate` and Behat run from the
+  main session in a background Bash command; a subagent runs the fast gate its prompt names and
+  reports the command with its counts.
+- Workflows only on the user's opt-in, every `agent()` with `agentType: 'fleet-*'`, under 10
+  agents. Advisor off by default.
+- Check once, in proportion: the tests of what you changed once, the tier's gate once on the
+  final head, no benchmark or re-run of a passing test unless asked. Checks a rule requires
+  (refusal tests, mutation sweep) stay, and a tier-3 change or a bug that is hard to reproduce
+  gets as much checking as it needs.
+- Do what was asked; list other work worth doing at the end and leave it alone. The same defect
+  at a sibling is part of the fix.
+- Think independently: another agent's finding or objection is a claim to check against the
+  source, not an order, and only the owner authorises a commit, a push or a merge.
+
+## Commands
+
+```sh
+mdl ci moodle-local_displayoptions --only phpcs,phpdoc     # quick static gate
+mdl ci moodle-local_displayoptions --matrix                # tier 3 gate
+```
+
+## Rules
+
+- **Only `classes/local/engine.php` names the engine**, and neither does this file: a change of the engine is then
+  repaired in one class. `tests/every_entry_script_test.php` reads the whole tree.
+- **A call added to the adapter is added to its `CONTRACT` and to `tests/local/engine_contract_test.php`**; a test
+  compares the three. At run time a missing member means "no engine", never an error page.
+- **One tile of the engine's panel is one option.** Spacing is three features on one tile with one lock.
+- **"On" means different from the site's default.** The engine's panel lights a tile that differs from the feature's
+  built-in default instead, so the two disagree where an administrator changed a default.
+- **Every page calls `require_login(null, false)` and then `access::require_allowed()`**, held by the same test. The
+  entry in Preferences asks the same rule. No page takes a user id.
+- **A "Log in as" confined to a course is refused, one of the whole site is not**: core's preference pages do that
+  through `has_capability()` at the system context. `moodle/user:editownprofile` itself is not asked for, because this
+  page is to be the only way back to a hidden tab.
+- **Nothing is drawn for a part that is not built**: no placeholder, no disabled control.
+- **The privacy provider is a null provider only while nothing is stored.** `tests/privacy/provider_test.php` fails on
+  the first write; the change that adds one replaces the provider.
+
+## Testing notes
+
+- `preferences.php` is `require()`d by `tests/preferences_page_test.php`; a redirect there is the error
+  `redirecterrordetected`, so the notice is added before `redirect()` and read with `\core\notification::fetch()`.
+- PHPUnit sends no headers and runs no script: the panel opening from the link is checked in a browser.
