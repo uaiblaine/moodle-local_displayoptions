@@ -17,13 +17,12 @@
 namespace local_displayoptions\privacy;
 
 use core_privacy\local\metadata\collection;
-use core_privacy\local\request\approved_contextlist;
-use core_privacy\local\request\approved_userlist;
-use core_privacy\local\request\contextlist;
-use core_privacy\local\request\userlist;
+use core_privacy\local\request\writer;
+use local_displayoptions\local\tab;
 
 /**
- * The plugin keeps nothing about a person on the server: what it keeps is in cookies of that person's browser.
+ * What the plugin keeps about a person: on the server, where the button on the edge of the page is; in their browser,
+ * cookies.
  *
  * The options themselves belong to the plugin that provides them, which declares and exports them.
  *
@@ -33,15 +32,15 @@ use core_privacy\local\request\userlist;
  */
 class provider implements
     \core_privacy\local\metadata\provider,
-    \core_privacy\local\request\core_userlist_provider,
-    \core_privacy\local\request\plugin\provider {
+    \core_privacy\local\request\user_preference_provider {
     /**
-     * Describes the cookies.
+     * Describes the preference and the cookies.
      *
      * @param collection $collection The collection to add to.
      * @return collection
      */
     public static function get_metadata(collection $collection): collection {
+        $collection->add_user_preference(tab::PREFERENCE, 'privacy:metadata:preference:tab');
         // Core has no type for a cookie; a place outside the site's own storage is the closest.
         return $collection->add_external_location_link('browser', [
             'kept' => 'privacy:metadata:cookie:kept',
@@ -51,52 +50,19 @@ class provider implements
     }
 
     /**
-     * No context holds data of a person.
+     * Exports the preference. Core deletes it with the account.
      *
      * @param int $userid The person.
-     * @return contextlist
      */
-    public static function get_contexts_for_userid(int $userid): contextlist {
-        return new contextlist();
-    }
-
-    /**
-     * No context holds data of a person.
-     *
-     * @param userlist $userlist The list to add to.
-     */
-    public static function get_users_in_context(userlist $userlist): void {
-    }
-
-    /**
-     * Nothing to export.
-     *
-     * @param approved_contextlist $contextlist The contexts.
-     */
-    public static function export_user_data(approved_contextlist $contextlist): void {
-    }
-
-    /**
-     * Nothing to delete.
-     *
-     * @param \context $context The context.
-     */
-    public static function delete_data_for_all_users_in_context(\context $context): void {
-    }
-
-    /**
-     * Nothing to delete.
-     *
-     * @param approved_contextlist $contextlist The contexts.
-     */
-    public static function delete_data_for_user(approved_contextlist $contextlist): void {
-    }
-
-    /**
-     * Nothing to delete.
-     *
-     * @param approved_userlist $userlist The people.
-     */
-    public static function delete_data_for_users(approved_userlist $userlist): void {
+    public static function export_user_preferences(int $userid): void {
+        $value = get_user_preferences(tab::PREFERENCE, null, $userid);
+        if ($value !== null) {
+            writer::export_user_preference(
+                'local_displayoptions',
+                tab::PREFERENCE,
+                $value,
+                get_string('privacy:metadata:preference:tab', 'local_displayoptions')
+            );
+        }
     }
 }

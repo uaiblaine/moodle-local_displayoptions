@@ -196,6 +196,19 @@ final class engine {
     }
 
     /**
+     * Which option each feature is part of, as {@see self::options_on()} counts them.
+     *
+     * @return array Feature id => option id, for the features of {@see self::changeable()}.
+     */
+    public static function option_of_each(): array {
+        $options = [];
+        foreach (registry::tiles(array_keys(self::changeable())) as $tile => $features) {
+            $options += array_fill_keys($features, $tile);
+        }
+        return $options;
+    }
+
+    /**
      * The options in the engine's cookie, as far as they can be believed.
      *
      * The cookie is written by whoever holds the device. Only a feature a person may change here is taken, with one

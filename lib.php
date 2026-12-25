@@ -23,6 +23,7 @@
  */
 
 use local_displayoptions\local\access;
+use local_displayoptions\local\tab;
 
 /**
  * Adds the page to Preferences, under "User account".
@@ -57,4 +58,21 @@ function local_displayoptions_extend_navigation_user_settings(
             'local_displayoptions'
         );
     }
+}
+
+/**
+ * The preferences a page may change through core's own service: where the tab is, by its own account only.
+ *
+ * @return array
+ */
+function local_displayoptions_user_preferences(): array {
+    return [
+        tab::PREFERENCE => [
+            'type' => PARAM_ALPHANUMEXT,
+            'null' => NULL_NOT_ALLOWED,
+            'default' => tab::FIRST_PLACE,
+            'cleancallback' => fn($value) => tab::clean($value),
+            'permissioncallback' => fn($user) => (int) $user->id === (int) $GLOBALS['USER']->id && access::is_own_device(),
+        ],
+    ];
 }

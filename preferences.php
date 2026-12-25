@@ -27,6 +27,7 @@
 use local_displayoptions\local\access;
 use local_displayoptions\local\device;
 use local_displayoptions\local\engine;
+use local_displayoptions\local\tab;
 use local_displayoptions\output\preferences_page;
 
 require_once('../../config.php');
@@ -48,14 +49,15 @@ $PAGE->navbar->includesettingsbase = true;
 $action = data_submitted() ? optional_param('action', '', PARAM_ALPHA) : '';
 if ($action !== '') {
     require_sesskey();
-    if ($action !== 'turnalloff' && $action !== 'deleteall') {
+    if (in_array($action, ['keep', 'forget'], true)) {
         access::require_own_device();
     }
     $done = match ($action) {
         'turnalloff' => engine::turn_all_off() ? get_string('turnedoff', 'local_displayoptions') : '',
         'keep' => device::keep() ? get_string('keptnow', 'local_displayoptions') : '',
         'forget' => device::forget() ? get_string('forgotten', 'local_displayoptions') : '',
-        'deleteall' => in_array(true, [engine::turn_all_off(), device::forget()], true)
+        'showtab' => tab::show() ? get_string('tabshown', 'local_displayoptions') : '',
+        'deleteall' => in_array(true, [engine::turn_all_off(), device::forget(), tab::forget()], true)
             ? get_string('deletedall', 'local_displayoptions') : '',
         default => '',
     };

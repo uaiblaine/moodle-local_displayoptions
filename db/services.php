@@ -31,6 +31,12 @@ $functions = [
         'type' => 'write',
         'ajax' => true,
     ],
+    'local_displayoptions_turn_all_off' => [
+        'classname' => \local_displayoptions\external\turn_all_off::class,
+        'description' => 'Turns off every accessibility option of the account.',
+        'type' => 'write',
+        'ajax' => true,
+    ],
     'local_displayoptions_undo_login_copy' => [
         'classname' => \local_displayoptions\external\undo_login_copy::class,
         'description' => 'Takes out of the account the options that the login of this session copied into it.',

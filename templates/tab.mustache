@@ -1,0 +1,76 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_displayoptions/tab
+
+    The button on the edge of the page while an option is on, and its menu. Everything a drag does has an item there.
+
+    The items are links because core's keyboard handling of a menu reads the text of a link (theme_boost/aria).
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * data-region - The parts the script changes.
+    * data-side - The side it is on, "start" or "end".
+    * data-action - What an item does.
+
+    Context variables required for this template:
+    * isshown - Whether it is shown when the page loads.
+    * side - The side it is on.
+    * menuside - The side of the button the menu opens on: the other one, towards the page.
+    * height - Its height, in hundredths of the window.
+    * panelid - The id of the panel "Change the options" opens, on the same page.
+    * label - The button's name, with how many options are on.
+    * heading - How many options are on, in words.
+
+    Example context (json):
+    {
+        "isshown": true,
+        "side": "end",
+        "menuside": "start",
+        "height": 38,
+        "panelid": "display-options-panel",
+        "label": "Accessibility options, 2 on",
+        "heading": "2 options are on"
+    }
+}}
+<div class="local_displayoptions-tab d-print-none" data-region="local_displayoptions-tab" data-side="{{side}}" style="--local-displayoptions-tab-height: {{height}}%;"{{^isshown}} hidden{{/isshown}}>
+    <div class="drop{{menuside}}" data-region="local_displayoptions-tab-dropdown">
+        <button type="button" class="local_displayoptions-tab-button btn btn-primary" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-haspopup="menu" aria-expanded="false" aria-label="{{label}}" title="{{label}}">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="4.5" r="1.75"/>
+                <path d="M4.5 8.5 12 10l7.5-1.5M12 10v4.5M12 14.5 8.5 21M12 14.5l3.5 6.5"/>
+            </svg>
+        </button>
+        <div class="dropdown-menu" role="menu" aria-label="{{label}}" data-region="local_displayoptions-tab-menu">
+            <div role="group" aria-labelledby="local_displayoptions-tab-count">
+                <div class="dropdown-header" id="local_displayoptions-tab-count" data-region="local_displayoptions-tab-count">{{heading}}</div>
+                <a class="dropdown-item" role="menuitem" href="#{{panelid}}" data-action="change">{{#str}}changeoptions, local_displayoptions{{/str}}</a>
+                <a class="dropdown-item" role="menuitem" href="#" data-action="turnalloff">{{#str}}turnalloff, local_displayoptions{{/str}}</a>
+            </div>
+            <div class="dropdown-divider" role="separator"></div>
+            <div role="group" aria-labelledby="local_displayoptions-tab-this">
+                <div class="dropdown-header" id="local_displayoptions-tab-this">{{#str}}tabthis, local_displayoptions{{/str}}</div>
+                <a class="dropdown-item" role="menuitem" href="#" data-action="otherside">{{#str}}tabotherside, local_displayoptions{{/str}}</a>
+                <a class="dropdown-item" role="menuitem" href="#" data-action="up">{{#str}}tabup, local_displayoptions{{/str}}</a>
+                <a class="dropdown-item" role="menuitem" href="#" data-action="down">{{#str}}tabdown, local_displayoptions{{/str}}</a>
+                <a class="dropdown-item" role="menuitem" href="#" data-action="hide">{{#str}}tabhide, local_displayoptions{{/str}}</a>
+            </div>
+        </div>
+    </div>
+</div>

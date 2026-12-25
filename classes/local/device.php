@@ -163,7 +163,7 @@ final class device {
             if (in_array('colour', $changed, true)) {
                 $changed[] = 'custom';
             }
-            login::copy(array_intersect_key($choice ?? [], array_flip($changed)));
+            login::copy(array_intersect_key($choice ?? [], array_flip($changed)), $visit['panel']);
         }
         if (self::is_kept_for_account()) {
             self::keep();
@@ -285,6 +285,8 @@ final class device {
             'kept' => !$isvisitor && self::is_kept_for_account(),
             'choice' => (object) $choice,
             'defaults' => (object) engine::changeable(),
+            'optionof' => (object) engine::option_of_each(),
+            'tab' => $isvisitor ? null : tab::for_script(),
             'cookies' => [
                 'options' => engine::COOKIE,
                 'kept' => self::KEPT,
@@ -376,7 +378,8 @@ final class device {
     /**
      * What happened since the browser was opened.
      *
-     * @return array 'changed', the features that were changed and may be; 'answer', to the question, or ''.
+     * @return array 'changed', the features that were changed and may be; 'panel', whether the person opened it for
+     *     that; 'answer', to the question, or ''.
      */
     private static function visit(): array {
         $cookie = self::cookies()->get(self::VISIT);
@@ -385,6 +388,7 @@ final class device {
         $answer = is_array($data) ? $data['answer'] ?? '' : '';
         return [
             'changed' => array_values(array_intersect(array_keys(engine::changeable()), array_filter($changed, is_string(...)))),
+            'panel' => is_array($data) && ($data['panel'] ?? false) === true,
             'answer' => in_array($answer, [self::KEEP, self::ONLY_NOW], true) ? $answer : '',
         ];
     }

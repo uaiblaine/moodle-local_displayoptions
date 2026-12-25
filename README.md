@@ -30,6 +30,23 @@ What it does today
   plugin does not know, the page says in one sentence that no options are available.
 
 
+The button on the edge of the page
+----------------------------------
+
+- **It is there only while an option is on**, for a logged-in person who has opened the panel, or who changed something in
+  it before logging in. Options the engine turned on by itself, because the device asks for less motion or more contrast,
+  draw no button before that.
+- It is a narrow tab of 28 by 48 pixels at the edge, away from the corners where Moodle and the themes keep their own
+  buttons. It steps aside when it is over what has the focus, and is not there in print, under a dialog or while the
+  panel is open.
+- **Its menu does everything dragging does**: "Change the options", "Turn all off", "Move to the other side", "Move up",
+  "Move down", "Hide the button". The arrow keys, Home, End and Escape work as in Moodle's own menus.
+- **A hidden button comes back** with "Undo", or later from "Accessibility options" in Preferences. "Hide the button" is
+  not offered while the user menu is off the screen, which happens on a phone with large text in some themes: the way
+  back would not be in sight.
+- Its place is kept in the account, and the pages open in the same browser follow it at once.
+
+
 What a device keeps
 -------------------
 
@@ -60,7 +77,6 @@ What it does not do yet
 -----------------------
 
 - Put an entry on the login screens or in a theme's profile menu.
-- Show a tab on the page while an option is on.
 - Update the page by itself: after a change made in the panel, the count is right on the next load.
 
 
@@ -90,8 +106,10 @@ course, as in core's own preference pages. The right to edit one's profile is no
 Data stored
 -----------
 
-On the server, nothing about a person: no table, user preference or file of its own. The options are user preferences of
-the engine, which describes and exports them through the Privacy API. During a session, the server remembers which
+On the server, one user preference, `local_displayoptions_tab`: where the button on the edge of the page is, and whether
+the person hid it. It exists from the first time they open the panel until "Delete everything", and is described and
+exported through the Privacy API. There is no table and no file. The options are user preferences of the engine, which
+describes and exports them itself. During a session, the server remembers which
 options a login copied, for "Undo". The plugin keeps one setting, a secret created when it is installed.
 
 In the browser, two cookies, described through the Privacy API:

@@ -74,6 +74,19 @@ final class device_notices implements \renderable, \templatable {
                         : get_string('answerednowaccount', 'local_displayoptions'),
                 ];
             }
+            if (!$isvisitor) {
+                $notices[] = [
+                    'name' => 'hidden',
+                    'message' => get_string('tabhidden', 'local_displayoptions'),
+                    'link' => [
+                        'url' => (new \moodle_url('/local/displayoptions/preferences.php'))->out(false),
+                        'label' => get_string('tabhiddenlink', 'local_displayoptions'),
+                    ],
+                    'buttons' => [
+                        ['action' => 'show', 'label' => get_string('undo', 'local_displayoptions'), 'isprimary' => false],
+                    ],
+                ];
+            }
             if (!$isvisitor && login::take_notice()) {
                 $notices[] = [
                     'name' => 'copied',
@@ -90,6 +103,7 @@ final class device_notices implements \renderable, \templatable {
                 // The question has its two answers and no third way out.
                 fn($notice) => $notice + [
                     'title' => '',
+                    'link' => null,
                     'hasbuttons' => isset($notice['buttons']),
                     'buttons' => [],
                     'isclosable' => $notice['name'] !== 'question',

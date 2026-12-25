@@ -26,11 +26,9 @@
  * @copyright  2026 Anderson Blaine
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import {call} from 'core/ajax';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
-
-const ROOT = 'local_displayoptions-device';
+import {ask, getOptions, reload, show} from 'local_displayoptions/page';
 
 /** @type {string} The cookie's value when a visitor asks to keep the options; the next page adds what they are. */
 const VISITOR = 'visitor';
@@ -51,7 +49,6 @@ const REOPENED_AFTER = 500;
 const SAVES_WITHIN = 10;
 
 let options;
-let root;
 let panel;
 
 /** @type {Object|null} The options of an account, as far as this page knows them. */
@@ -211,45 +208,6 @@ const leaveAccount = () => {
 };
 
 /**
- * Call a web service of this plugin.
- *
- * @param {string} name
- * @returns {Promise<Object>}
- */
-const ask = async(name) => {
-    const pending = new Pending('local_displayoptions/device:' + name);
-    try {
-        return await call([{methodname: 'local_displayoptions_' + name, args: {}}])[0];
-    } finally {
-        pending.resolve();
-    }
-};
-
-/**
- * Put a notice at the top of the page, in the place of core's own.
- *
- * @param {string} name
- * @param {HTMLElement|null} instead the notice it takes the place of
- * @returns {HTMLElement|null}
- */
-const show = (name, instead = null) => {
-    const template = root.querySelector('template[data-notice="' + name + '"]');
-    const place = document.getElementById('user-notifications') || document.querySelector('[role="main"]');
-    if (!template || !place) {
-        return null;
-    }
-    const notice = template.content.firstElementChild.cloneNode(true);
-    if (instead) {
-        instead.replaceWith(notice);
-        // The button that had the focus is gone.
-        notice.focus();
-    } else {
-        place.prepend(notice);
-    }
-    return notice;
-};
-
-/**
  * Do what was answered.
  *
  * @param {string} answer 'keep' or 'now'
@@ -308,7 +266,7 @@ const panelOpened = () => {
 const tellCopy = () => {
     const notice = show('copied');
     notice?.querySelector('[data-action="undo"]').addEventListener('click', () => {
-        ask('undo_login_copy').then(() => window.location.reload()).catch(Notification.exception);
+        ask('undo_login_copy').then(reload).catch(Notification.exception);
     });
     return !!notice;
 };
@@ -334,16 +292,12 @@ const isChangedSinceLastPage = () => {
  * Initialise.
  */
 export const init = () => {
-    root = document.getElementById(ROOT);
-    if (!root || window !== window.top) {
+    options = getOptions();
+    if (!options) {
         return;
     }
-    options = JSON.parse(root.dataset.options);
     choice = options.choice;
     panel = document.getElementById(options.panel);
-    if (!panel) {
-        return;
-    }
     if (options.account) {
         mark = options.kept ? read(options.cookies.kept) : null;
         const isTold = tellCopy();
