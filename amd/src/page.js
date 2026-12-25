@@ -26,6 +26,17 @@ import Pending from 'core/pending';
 const ROOT = 'local_displayoptions-device';
 
 /**
+ * @type {string[]} Where a notice goes, the first that the page has. Core's own place is beside the form on a login page,
+ *     in the same row, and above the whole screen in auth_loginsteps.
+ */
+const PLACES = [
+    '.auth-loginsteps-shell__body',
+    '.pagelayout-login [role="main"]',
+    '#user-notifications',
+    '[role="main"]',
+];
+
+/**
  * What the server told the scripts.
  *
  * @returns {Object|null} null on a page inside another, and on one without the panel.
@@ -63,7 +74,7 @@ export const reload = () => {
 };
 
 /**
- * Put a notice at the top of the page, in the place of core's own.
+ * Put a notice at the top of the page's content.
  *
  * @param {string} name
  * @param {HTMLElement|null} instead the notice it takes the place of
@@ -71,7 +82,7 @@ export const reload = () => {
  */
 export const show = (name, instead = null) => {
     const template = document.getElementById(ROOT).querySelector('template[data-notice="' + name + '"]');
-    const place = document.getElementById('user-notifications') || document.querySelector('[role="main"]');
+    const place = PLACES.map((selector) => document.querySelector(selector)).find((element) => element);
     if (!template || !place) {
         return null;
     }

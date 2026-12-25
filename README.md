@@ -1,8 +1,8 @@
 moodle-local_displayoptions
 ===========================
 
-The accessibility options of a person, in Moodle's own pages: one place under Preferences, and a rule for what the
-device keeps.
+The accessibility options of a person, in Moodle's own pages: a way in before and after the login, one place under
+Preferences, and a rule for what the device keeps.
 
 The options themselves (text size, spacing, colours, a reading guide and others) are drawn, applied and
 stored by another plugin,
@@ -28,6 +28,25 @@ What it does today
   count as an option that is on.
 - When the engine is switched off (`$CFG->local_accessibility_disabled`), has no feature enabled or is a version this
   plugin does not know, the page says in one sentence that no options are available.
+
+
+The ways in
+-----------
+
+For somebody who is not logged in, "Accessibility" is a link in the page itself:
+
+- **On Moodle's login pages** (login, forgotten password, sign-up), at the top, before the form in the reading order.
+- **On the screens of `auth_loginsteps`**, where that plugin is installed, in the band at the top.
+- **On the pages that can be seen without logging in**, in the navbar, beside "Log in". On a phone it is the icon alone.
+
+**The engine's floating button is hidden while one of these links is in sight**, and only then. It stays in a quiz in a secure
+window, and comes back where a theme hides its navbar, because it is then the only way in.
+
+For somebody who is logged in, the way in is the engine's own entry in the user menu. In the theme `theme_dimensions`, that
+entry is in the "Display" group of the profile menu, with how many options are on.
+
+The engine does nothing on the screens of `auth_loginsteps`, because their page layout is the one activities are framed in.
+This plugin has it draw its panel there, until the engine has a way for a page to ask for it.
 
 
 The button on the edge of the page
@@ -76,8 +95,8 @@ a "Log in as" session, for which this plugin neither reads nor changes the devic
 What it does not do yet
 -----------------------
 
-- Put an entry on the login screens or in a theme's profile menu.
-- Update the page by itself: after a change made in the panel, the count is right on the next load.
+- Update the page by itself: after a change made in the panel, the count in Preferences and in the profile menu is right on
+  the next load.
 
 
 Requirements
@@ -90,8 +109,9 @@ Requirements
 Installation
 ------------
 
-Install the engine first, then this plugin in `/local/displayoptions`. There is nothing to configure: which options
-exist, their defaults and their locks are settings of the engine.
+Install the engine first, then this plugin in `/local/displayoptions`. There is nothing to configure here: which options
+exist, their defaults and their locks are settings of the engine. As installed, the engine also shows its floating button to
+people who are logged in; its setting "How users open the panel", at "User menu only", takes it away.
 
 See http://docs.moodle.org/en/Installing_plugins for details on installing Moodle plugins.
 

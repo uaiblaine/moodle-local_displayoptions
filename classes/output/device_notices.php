@@ -59,8 +59,8 @@ final class device_notices implements \renderable, \templatable {
                         ? get_string('keepquestionvisitor', 'local_displayoptions', device::DAYS)
                         : get_string('keepquestionaccount', 'local_displayoptions', device::DAYS),
                     'buttons' => [
-                        ['action' => 'keep', 'label' => get_string('keep', 'local_displayoptions'), 'isprimary' => true],
-                        ['action' => 'now', 'label' => get_string('onlynow', 'local_displayoptions'), 'isprimary' => false],
+                        ['action' => 'keep', 'label' => get_string('keep', 'local_displayoptions')],
+                        ['action' => 'now', 'label' => get_string('onlynow', 'local_displayoptions')],
                     ],
                 ];
                 $notices[] = [
@@ -83,7 +83,7 @@ final class device_notices implements \renderable, \templatable {
                         'label' => get_string('tabhiddenlink', 'local_displayoptions'),
                     ],
                     'buttons' => [
-                        ['action' => 'show', 'label' => get_string('undo', 'local_displayoptions'), 'isprimary' => false],
+                        ['action' => 'show', 'label' => get_string('undo', 'local_displayoptions')],
                     ],
                 ];
             }
@@ -92,7 +92,7 @@ final class device_notices implements \renderable, \templatable {
                     'name' => 'copied',
                     'message' => get_string('copiedatlogin', 'local_displayoptions'),
                     'buttons' => [
-                        ['action' => 'undo', 'label' => get_string('undo', 'local_displayoptions'), 'isprimary' => false],
+                        ['action' => 'undo', 'label' => get_string('undo', 'local_displayoptions')],
                     ],
                 ];
             }

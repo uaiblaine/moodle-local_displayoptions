@@ -55,7 +55,18 @@ mdl ci moodle-local_displayoptions --matrix                # tier 3 gate
 ## Rules
 
 - **Only `classes/local/engine.php` names the engine**, and neither does this file: a change of the engine is then
-  repaired in one class. `tests/every_entry_script_test.php` reads the whole tree.
+  repaired in one class. `tests/every_entry_script_test.php` reads the whole tree. The one exception is the class of its
+  floating button in `styles.css`.
+- **A page has one entry** (`classes/local/entries.php`): the first place that may have it takes it, and gets the same answer
+  when a theme prints it twice.
+- **The floating button is hidden only while a link is in sight, and the browser decides that** (`amd/src/entry.js`). The
+  server knows that a link was drawn, not that it can be seen: a theme's focus mode hides the navbar by CSS, and a guest
+  had neither the link nor the button.
+- **The mark that hides it comes before the engine's HTML** (priority 200 on `before_footer_html_generation`), because the
+  style reads what comes after it.
+- **On the screens of auth_loginsteps the engine's own callbacks run with another layout lent to the page**
+  (`engine::draw()`), so nothing of the engine is copied. When the engine lets a page ask for its panel, a contract test
+  fails: `login_screens` and `engine::draw()` are deleted that day.
 - **A call added to the adapter is added to its `CONTRACT` and to `tests/local/engine_contract_test.php`**; a test
   compares the three. At run time a missing member means "no engine", never an error page.
 - **One tile of the engine's panel is one option.** Spacing is three features on one tile with one lock.
@@ -97,6 +108,11 @@ mdl ci moodle-local_displayoptions --matrix                # tier 3 gate
   engine's colour included (`theme/boost/amd/src/colourmode.js`). That is why the logout removes it while one is on.
 - **"Log in as" of any kind has no device** (`access::is_own_device()`); the page's account part follows core's rule.
 
+- **Core's `#user-notifications` is beside the form on a login page**, in the same flex row: a notice there is a column of
+  one word a line. `amd/src/page.js` lists the places in order.
+- **The link in the navbar does not grow with the text on a phone**: at 200 % it pushed "Log in" out of the screen.
+- **Boost styles a link of the navbar by `#usernavigation`**: a rule of ours for its size needs that id too.
+
 ## Testing notes
 
 - `preferences.php` is `require()`d by `tests/preferences_page_test.php`; a redirect there is the error
@@ -104,4 +120,8 @@ mdl ci moodle-local_displayoptions --matrix                # tier 3 gate
 - PHPUnit sends no headers and runs no script: the panel opening from the link is checked in a browser.
 - `tests/classes/browser.php` stands in for the cookie class (`\core\di`): it keeps what the plugin sets, and `close()`
   drops what ends with the browser. A test enters by `page()`, `complete_user_login()` and `require_logout()`.
+- The hooks of auth_loginsteps and theme_dimensions are the real ones where those plugins are installed, and
+  `tests/fixtures/` elsewhere, CI included: run the suite on a site with both when a contract changes.
+- Moodle 5.3 sends a visitor from the site's home page to the login page: a scenario about a public page visits
+  `/course/index.php`.
 - A test of the script that logs in with `fetch()` loses the notice: the redirect it follows is the first page.

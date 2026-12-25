@@ -14,7 +14,7 @@ Feature: What a device keeps of the accessibility options
 
   Scenario: Options chosen before the login enter the account, and can be taken back
     Given I am on site homepage
-    When I click on "Accessibility settings" "button"
+    When I click on "Accessibility" "link"
     And I click on "Links, Standard" "button"
     And I click on "[data-feature='links'][data-value='outline']" "css_element"
     And I should not see "Keep these accessibility options on this device?"

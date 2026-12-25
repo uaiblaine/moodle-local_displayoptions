@@ -16,6 +16,10 @@
 
 namespace local_displayoptions\local;
 
+use core\hook\output\before_footer_html_generation;
+use core\hook\output\before_html_attributes;
+use core\hook\output\before_http_headers;
+use core\hook\output\before_standard_head_html_generation;
 use local_accessibility\colour\scheme;
 use local_accessibility\feature\base;
 use local_accessibility\feature\registry;
@@ -65,7 +69,7 @@ final class engine {
         registry::class => ['get', 'tiles'],
         base::class => ['label', 'validate', 'value_label'],
         scheme::class => ['from_json', 'to_json'],
-        hook_callbacks::class => ['is_suppressed'],
+        hook_callbacks::class => ['before_http_headers', 'footer', 'head', 'html_attributes', 'is_suppressed'],
     ];
 
     /** @var int The longest cookie the engine reads, in characters; it takes a longer one for none. */
@@ -171,13 +175,42 @@ final class engine {
     }
 
     /**
-     * Whether the engine draws its panel on a page.
+     * Whether the engine's panel is on a page: drawn by the engine itself, or by {@see login_screens}.
      *
      * @param \moodle_page $page The page.
      * @return bool
      */
     public static function is_on_page(\moodle_page $page): bool {
-        return self::is_available() && !hook_callbacks::is_suppressed($page);
+        return self::is_available() && (!hook_callbacks::is_suppressed($page) || login_screens::has($page));
+    }
+
+    /**
+     * Has the engine do its part of a page that it leaves alone because of its layout.
+     *
+     * The engine's own callback runs with another layout on the page, for that moment. What it draws is then what it
+     * draws everywhere, and nothing of it is repeated here.
+     *
+     * @param \moodle_page $page The page.
+     * @param object $hook One of the hooks the engine listens to; it does nothing for another one.
+     */
+    public static function draw(\moodle_page $page, object $hook): void {
+        // On a page the engine serves by itself this would draw everything twice.
+        if (!self::is_available() || !hook_callbacks::is_suppressed($page)) {
+            return;
+        }
+        $layout = $page->pagelayout;
+        $page->set_pagelayout('login');
+        try {
+            match (true) {
+                $hook instanceof before_html_attributes => hook_callbacks::html_attributes($hook),
+                $hook instanceof before_http_headers => hook_callbacks::before_http_headers($hook),
+                $hook instanceof before_standard_head_html_generation => hook_callbacks::head($hook),
+                $hook instanceof before_footer_html_generation => hook_callbacks::footer($hook),
+                default => null,
+            };
+        } finally {
+            $page->set_pagelayout($layout);
+        }
     }
 
     /**

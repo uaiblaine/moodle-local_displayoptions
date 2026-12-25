@@ -57,6 +57,7 @@ final class every_entry_script_test extends \basic_testcase {
         'CHANGELOG.md',
         'README.md',
         'classes/local/engine.php',
+        'styles.css', // Hides the floating button, by its class: the contract test holds it.
         'version.php',
     ];
 
