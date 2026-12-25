@@ -34,6 +34,7 @@
         * label - The option's name.
         * value - Its value, in words.
     * turnalloff - The context of core/single_button; null when nothing is on.
+    * showtab - The context of core/single_button; null when the button on the edge of the page is not hidden.
     * device - What this device keeps, or an empty string when the session has no device of its own.
     * hasbuttons - Whether there is a button about what is kept.
     * buttons - Each one's context of core/single_button.
@@ -59,6 +60,7 @@
                 {"name": "sesskey", "value": "abcdefghij"}
             ]
         },
+        "showtab": null,
         "device": "This device keeps nothing.",
         "hasbuttons": true,
         "buttons": [
@@ -99,6 +101,10 @@
             {{> core/single_button }}
             {{/turnalloff}}
         </div>
+        {{#showtab}}
+        <p class="mt-3">{{#str}}tabishidden, local_displayoptions{{/str}}</p>
+        {{> core/single_button }}
+        {{/showtab}}
     </div>
 </div>
 <div class="card mb-3">

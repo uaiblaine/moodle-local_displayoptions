@@ -67,8 +67,15 @@ mdl ci moodle-local_displayoptions --matrix                # tier 3 gate
   through `has_capability()` at the system context. `moodle/user:editownprofile` itself is not asked for, because this
   page is to be the only way back to a hidden tab.
 - **Nothing is drawn for a part that is not built**: no placeholder, no disabled control.
-- **The server stores nothing about a person.** `tests/privacy/provider_test.php` fails on the first preference, table or
-  file; the change that adds one (the tab's place) gives the privacy provider its export and its deletes.
+- **The server stores one thing about a person**: the preference `local_displayoptions_tab`. `tests/privacy/provider_test.php`
+  fails on another preference, a table or a file; the change that adds one describes it, exports it and deletes it.
+- **That preference also says "this person chose something"**: it is written when the account first opens the panel, or when
+  a login copies what a visitor changed in it. Without it the button is never shown.
+- **Items of a menu are links.** Core's keyboard handling (`theme_boost/aria`) reads `.text`, which a button does not have,
+  and its error stops every other key.
+- **A class of Bootstrap's `drop*` never goes on an element this plugin positions**: the theme's sheet comes after a plugin's,
+  and those classes set `position: relative`.
+- **Bootstrap hears clicks on the document, in the capture phase**: a click is stopped on the window, or not at all.
 - **How long a device keeps something is decided in `classes/local/device.php`**, and repeated in `amd/src/device.js` for
   the moments between two pages. A rule changed in one is changed in the other. The three cookies are input.
 - **The login only marks the session; the first page after it does the work.** A login that ends in a request from

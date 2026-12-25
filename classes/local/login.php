@@ -56,8 +56,9 @@ final class login {
      * Copies a choice into the account, unless it has options: then those win and nothing is written.
      *
      * @param array $choice What was changed in this visit, from {@see engine::choice_in_cookie()}.
+     * @param bool $ischosen Whether the person changed any of it in the panel; the engine adopts some by itself.
      */
-    public static function copy(array $choice): void {
+    public static function copy(array $choice, bool $ischosen): void {
         global $SESSION;
         if (!$choice || engine::account_has_options()) {
             return;
@@ -66,6 +67,9 @@ final class login {
         if ($saved['choice']) {
             $SESSION->local_displayoptions_copied = $saved;
             $SESSION->local_displayoptions_tell = true;
+            if ($ischosen) {
+                tab::note_choice();
+            }
         }
     }
 

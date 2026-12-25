@@ -18,6 +18,7 @@ namespace local_displayoptions\output;
 
 use local_displayoptions\local\device;
 use local_displayoptions\local\engine;
+use local_displayoptions\local\tab;
 
 /**
  * What the page in Preferences shows about the current user's options.
@@ -58,7 +59,7 @@ final class preferences_page implements \renderable, \templatable {
         if ($iskept) {
             $buttons[] = $this->button('forget', get_string('stopkeeping', 'local_displayoptions'), $output);
         }
-        if ($iskept || engine::account_has_options()) {
+        if ($iskept || tab::get() || engine::account_has_options()) {
             $buttons[] = $this->button('deleteall', get_string('deleteall', 'local_displayoptions'), $output);
         }
         return [
@@ -73,6 +74,9 @@ final class preferences_page implements \renderable, \templatable {
             'options' => $options,
             'turnalloff' => $count > 0
                 ? $this->button('turnalloff', get_string('turnalloff', 'local_displayoptions'), $output)
+                : null,
+            'showtab' => (tab::get()['ishidden'] ?? false)
+                ? $this->button('showtab', get_string('showtab', 'local_displayoptions'), $output)
                 : null,
             'device' => match (true) {
                 $iskept => get_string('devicekept', 'local_displayoptions', device::DAYS),

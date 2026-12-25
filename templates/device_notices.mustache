@@ -34,6 +34,7 @@
         * name - The notice's name.
         * title - A first line in bold, or an empty string.
         * message - The text.
+        * link - Where the text leads, with url and label, or null.
         * hasbuttons - Whether it has buttons.
         * buttons - The buttons.
             * action - What it does.
@@ -49,6 +50,7 @@
                 "name": "question",
                 "title": "Keep these options on this device?",
                 "message": "Kept options stay on for 60 days from the last visit.",
+                "link": {"url": "#", "label": "Your preferences"},
                 "hasbuttons": true,
                 "buttons": [
                     {"action": "keep", "label": "Keep", "isprimary": true},
@@ -64,7 +66,7 @@
     <template data-notice="{{name}}">
         <div class="alert alert-info{{#isclosable}} alert-dismissible{{/isclosable}}" role="alert" tabindex="-1" data-region="local_displayoptions-notice">
             {{#title}}<p class="fw-bold mb-1">{{title}}</p>{{/title}}
-            <p class="mb-0">{{message}}</p>
+            <p class="mb-0">{{message}}{{#link}} <a class="alert-link text-decoration-underline" href="{{url}}">{{label}}</a>{{/link}}</p>
             {{#hasbuttons}}
             <div class="d-flex flex-wrap gap-2 mt-2">
                 {{#buttons}}

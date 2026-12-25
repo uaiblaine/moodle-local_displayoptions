@@ -661,7 +661,8 @@ final class device_test extends \advanced_testcase {
         $this->browser->choose(['size' => '150'], ['size']);
         $told = device::for_script();
         $keys = [
-            'account', 'attributes', 'changed', 'choice', 'cookies', 'defaults', 'kept', 'lifetime', 'opened', 'panel',
+            'account', 'attributes', 'changed', 'choice', 'cookies', 'defaults', 'kept', 'lifetime', 'opened', 'optionof',
+            'panel', 'tab',
         ];
         $this->assertSame($keys, array_keys($this->sorted($told)));
         $this->assertSame(0, $told['account']);

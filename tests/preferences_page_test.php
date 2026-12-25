@@ -19,6 +19,7 @@ namespace local_displayoptions;
 use core\session\manager;
 use local_accessibility\preferences;
 use local_displayoptions\local\device;
+use local_displayoptions\local\tab;
 use local_displayoptions\tests\browser;
 use PHPUnit\Framework\Attributes\CoversFunction;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -490,6 +491,38 @@ final class preferences_page_test extends \advanced_testcase {
 
         $this->setUser($student);
         $this->assertSame('redirecterrordetected', $this->refusal([], $this->press('keep')));
+    }
+
+    /**
+     * A hidden button comes back from here, by its person or by an administrator who helps them; with nothing hidden
+     * there is nothing to press. "Delete everything" forgets the place.
+     */
+    public function test_the_button_comes_back_from_here(): void {
+        browser::open();
+        $user = $this->user_with_options();
+        $this->assertStringNotContainsString('value="showtab"', $this->visit());
+        set_user_preference(tab::PREFERENCE, 'start-60-hidden');
+        $html = $this->visit();
+        $this->assertStringContainsString(get_string('tabishidden', 'local_displayoptions'), $html);
+        $this->assertStringContainsString('value="showtab"', $html);
+        $this->assertSame('missingparam', $this->refusal([], ['action' => 'showtab']));
+        $this->assertSame('start-60-hidden', get_user_preferences(tab::PREFERENCE));
+        $this->assertSame('redirecterrordetected', $this->refusal([], $this->press('showtab')));
+        $this->assertSame('start-60', get_user_preferences(tab::PREFERENCE));
+        $this->assertStringNotContainsString('value="showtab"', $this->visit());
+
+        set_user_preference(tab::PREFERENCE, 'start-60-hidden');
+        $this->setAdminUser();
+        manager::loginas($user->id, \context_system::instance());
+        $this->assertSame('redirecterrordetected', $this->refusal([], $this->press('showtab')));
+        $this->assertSame('start-60', get_user_preferences(tab::PREFERENCE, null, $user->id));
+
+        $this->setUser($user);
+        preferences::reset();
+        $this->assertStringContainsString('value="deleteall"', $this->visit());
+        $this->assertSame('redirecterrordetected', $this->refusal([], $this->press('deleteall')));
+        $this->assertNull(get_user_preferences(tab::PREFERENCE));
+        $this->assertStringNotContainsString('value="deleteall"', $this->visit());
     }
 
     /**

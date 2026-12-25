@@ -21,6 +21,7 @@ use core\hook\output\before_http_headers;
 use local_displayoptions\local\device;
 use local_displayoptions\local\engine;
 use local_displayoptions\output\device_notices;
+use local_displayoptions\output\tab;
 
 /**
  * What this plugin does on every page of the site.
@@ -55,8 +56,14 @@ final class hook_callbacks {
         if ($data === null) {
             return;
         }
-        $hook->add_html($hook->renderer->render(new device_notices($data, $page->pagelayout !== 'secure')));
+        // A quiz in a secure window has the engine's own button, and nothing else to look at.
+        $isquiet = $page->pagelayout === 'secure';
+        $hook->add_html($hook->renderer->render(new device_notices($data, !$isquiet)));
         $page->requires->js_call_amd('local_displayoptions/device', 'init');
+        if ($data['account'] && !$isquiet) {
+            $hook->add_html($hook->renderer->render(new tab($data['tab'])));
+            $page->requires->js_call_amd('local_displayoptions/tab', 'init');
+        }
     }
 
     /**
