@@ -289,6 +289,18 @@ const isChangedSinceLastPage = () => {
 };
 
 /**
+ * Forget what the account's options were on the last page of this tab, so that the next page asks about nothing that was
+ * chosen before it.
+ */
+const startOver = () => {
+    try {
+        window.sessionStorage.removeItem(LAST);
+    } catch (e) {
+        // Without the storage the next page has nothing to compare with either.
+    }
+};
+
+/**
  * Initialise.
  */
 export const init = () => {
@@ -302,6 +314,9 @@ export const init = () => {
         mark = options.kept ? read(options.cookies.kept) : null;
         const isTold = tellCopy();
         hasChanged = isChangedSinceLastPage() && !isTold;
+        if (options.startsover) {
+            startOver();
+        }
     }
     hasOpened = !panel.hidden;
     document.addEventListener(options.opened, panelOpened);

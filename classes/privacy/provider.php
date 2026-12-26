@@ -18,6 +18,7 @@ namespace local_displayoptions\privacy;
 
 use core_privacy\local\metadata\collection;
 use core_privacy\local\request\writer;
+use local_displayoptions\local\question;
 use local_displayoptions\local\tab;
 
 /**
@@ -34,13 +35,14 @@ class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\user_preference_provider {
     /**
-     * Describes the preference and the cookies.
+     * Describes the preferences and the cookies.
      *
      * @param collection $collection The collection to add to.
      * @return collection
      */
     public static function get_metadata(collection $collection): collection {
         $collection->add_user_preference(tab::PREFERENCE, 'privacy:metadata:preference:tab');
+        $collection->add_user_preference(question::PREFERENCE, 'privacy:metadata:preference:asked');
         // Core has no type for a cookie; a place outside the site's own storage is the closest.
         return $collection->add_external_location_link('browser', [
             'kept' => 'privacy:metadata:cookie:kept',
@@ -50,19 +52,20 @@ class provider implements
     }
 
     /**
-     * Exports the preference. Core deletes it with the account.
+     * Exports the preferences. Core deletes them with the account.
      *
      * @param int $userid The person.
      */
     public static function export_user_preferences(int $userid): void {
-        $value = get_user_preferences(tab::PREFERENCE, null, $userid);
-        if ($value !== null) {
-            writer::export_user_preference(
-                'local_displayoptions',
-                tab::PREFERENCE,
-                $value,
-                get_string('privacy:metadata:preference:tab', 'local_displayoptions')
-            );
+        $descriptions = [
+            tab::PREFERENCE => get_string('privacy:metadata:preference:tab', 'local_displayoptions'),
+            question::PREFERENCE => get_string('privacy:metadata:preference:asked', 'local_displayoptions'),
+        ];
+        foreach ($descriptions as $name => $description) {
+            $value = get_user_preferences($name, null, $userid);
+            if ($value !== null) {
+                writer::export_user_preference('local_displayoptions', $name, $value, $description);
+            }
         }
     }
 }

@@ -37,9 +37,11 @@ final class every_entry_script_test extends \basic_testcase {
     private const RULES = [
         'pages_ask_for_a_login_then_the_access_rule' => [
             'globs' => ['*.php'],
-            'pattern' => '/config\.php\'\);\s*require_login\(null, false\);\s*access::require_allowed\(\);/',
+            'pattern' => '/config\.php\'\);\s*require_login\(null, false(, null, false)?\);\s*'
+                . 'access::require_(allowed|own_device)\(\);/',
             'exempt' => [
                 'lib.php', // Not an entry script.
+                'settings.php', // Not an entry script.
                 'version.php', // Not an entry script.
             ],
         ],

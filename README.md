@@ -66,6 +66,34 @@ The button on the edge of the page
 - Its place is kept in the account, and the pages open in the same browser follow it at once.
 
 
+The question after a registration
+---------------------------------
+
+On a site with `auth_loginsteps`, somebody who has just created an account there may be asked, once, how the pages should
+look. **It is off as installed.** The question has a page of its own, after the account exists and before the person goes
+on, so nothing depends on the answer.
+
+| Box | What it sets | Value |
+|---|---|---|
+| Larger text | Text size | 130 % |
+| High contrast | Colours | High contrast: light text on black |
+| Clearer letters | Font | Atkinson Hyperlegible |
+| Less movement | Motion | Stopped |
+
+- A box is there only while the person may change its option on this site, and while it is not everybody's default. With no
+  box left there is no question.
+- "Continue" changes only the boxes the person changed. An option the device asked for (less motion, more contrast) is drawn
+  ticked. "See all the options" opens the engine's panel, and what is chosen there stays.
+- "Skip", "Continue" with nothing ticked, and closing the page have the same result. The web server's own log, like that of any
+  page, shows that the page was opened and that one of the two buttons was pressed; not which, nor what was ticked.
+- Somebody who already chose something in the panel of the registration is not asked.
+- The question is asked in the session that created the account. A second factor or a site policy that comes in between leaves
+  it out, and so does an account confirmed in another browser.
+
+**Before turning it on**, show this section and the next to whoever answers for personal data in the institution. An
+option such as high contrast can suggest a health condition, and some laws treat data that reveals health as sensitive.
+
+
 What a device keeps
 -------------------
 
@@ -109,7 +137,7 @@ Requirements
 Installation
 ------------
 
-Install the engine first, then this plugin in `/local/displayoptions`. There is nothing to configure here: which options
+Install the engine first, then this plugin in `/local/displayoptions`. Nothing has to be configured: which options
 exist, their defaults and their locks are settings of the engine. As installed, the engine also shows its floating button to
 people who are logged in; its setting "How users open the panel", at "User menu only", takes it away.
 
@@ -119,16 +147,30 @@ See http://docs.moodle.org/en/Installing_plugins for details on installing Moodl
 Capabilities and settings
 -------------------------
 
-None. The page needs an account: visitors and the guest are refused, and so is a "Log in as" session confined to a
+One setting, in "Site administration", "Plugins", "Local plugins", "Display options":
+
+| Setting | Values | As installed |
+|---|---|---|
+| `local_displayoptions/question`, "Ask how the pages should look" | Off; After a registration | Off |
+
+No capabilities. The pages need an account: visitors and the guest are refused, and so is a "Log in as" session confined to a
 course, as in core's own preference pages. The right to edit one's profile is not needed.
 
 
 Data stored
 -----------
 
-On the server, one user preference, `local_displayoptions_tab`: where the button on the edge of the page is, and whether
-the person hid it. It exists from the first time they open the panel until "Delete everything", and is described and
-exported through the Privacy API. There is no table and no file. The options are user preferences of the engine, which
+On the server, two user preferences, described and exported through the Privacy API:
+
+| Preference | What it holds | How long |
+|---|---|---|
+| `local_displayoptions_tab` | Where the button on the edge of the page is, and whether the person hid it | From the first time they open the panel, or tick a box of the question, until "Delete everything" |
+| `local_displayoptions_asked` | That the question after the registration was shown. One value for everybody: not whether they answered, nor what, nor when | From when the question is shown until the account is deleted. "Delete everything" leaves it, or the question would come back |
+
+There is no table and no file, and no log or report of the answers.
+Four ways of Moodle's own show a person's preferences, the engine's included, to somebody else: a course backup with user
+data that is not anonymous, "Log in as", the web service for whoever may configure the site, and the file of a data request
+for whoever may download everybody's. The options are user preferences of the engine, which
 describes and exports them itself. During a session, the server remembers which
 options a login copied, for "Undo". The plugin keeps one setting, a secret created when it is installed.
 

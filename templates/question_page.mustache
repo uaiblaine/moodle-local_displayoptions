@@ -1,0 +1,106 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_displayoptions/question_page
+
+    The question about how the pages should look, for the frame of auth_loginsteps.
+
+    Each box sends what it was when the page was drawn beside what it is: the server changes only what the person changed.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * notices - What the registration still has to say.
+        * html - Core's own markup of a notification.
+    * action - Where the form is sent.
+    * sesskey - The session's key.
+    * boxes - The options that are offered.
+        * name - The box's name.
+        * value - What its option is now, in the engine's words.
+        * isticked - Whether the option is on.
+        * label - The box's words.
+        * detail - What it does.
+        * is{name} - True, for the sample beside the words.
+    * panelid - The id of the panel, on the same page.
+
+    Example context (json):
+    {
+        "notices": [
+            {"html": "<div class=\"alert alert-success\">Account created.</div>"}
+        ],
+        "action": "#",
+        "sesskey": "abcdefghij",
+        "boxes": [
+            {
+                "name": "largertext",
+                "value": "100",
+                "isticked": false,
+                "label": "Larger text",
+                "detail": "About a third bigger",
+                "islargertext": true
+            },
+            {
+                "name": "lessmovement",
+                "value": "on",
+                "isticked": true,
+                "label": "Less movement",
+                "detail": "Fewer animations on the page",
+                "islessmovement": true
+            }
+        ],
+        "panelid": "display-options-panel"
+    }
+}}
+{{#notices}}
+{{{html}}}
+{{/notices}}
+<form class="local_displayoptions-question" method="post" action="{{action}}" autocomplete="off">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    {{#boxes}}
+    <input type="hidden" name="was[{{name}}]" value="{{value}}">
+    {{/boxes}}
+    <div>
+        <h2 class="h5" id="local_displayoptions-question">{{#str}}questionheading, local_displayoptions{{/str}}</h2>
+        <p>{{#str}}questionlead, local_displayoptions{{/str}}</p>
+    </div>
+    <fieldset aria-labelledby="local_displayoptions-question">
+        {{#boxes}}
+        <label class="local_displayoptions-box">
+            <input type="checkbox" class="form-check-input" name="on[]" value="{{name}}" {{#isticked}}checked{{/isticked}}>
+            <span class="local_displayoptions-box-words">
+                <span>{{label}}</span>
+                <span>{{detail}}</span>
+            </span>
+            <span class="local_displayoptions-sample" data-sample="{{name}}" aria-hidden="true">
+                {{#islargertext}}<span>A</span><span>A</span>{{/islargertext}}
+                {{#ishighcontrast}}Aa{{/ishighcontrast}}
+                {{#isclearerletters}}l I 1{{/isclearerletters}}
+            </span>
+        </label>
+        {{/boxes}}
+    </fieldset>
+    <a class="btn btn-link" href="#{{panelid}}">{{#str}}questionall, local_displayoptions{{/str}}</a>
+    <div class="local_displayoptions-question-buttons">
+        <button type="submit" class="btn btn-primary">{{#str}}continue, core{{/str}}</button>
+        <button type="submit" class="btn btn-outline-secondary" name="skip" value="1">{{#str}}questionskip, local_displayoptions{{/str}}</button>
+    </div>
+    <p class="local_displayoptions-question-small">{{#str}}questionkept, local_displayoptions{{/str}}</p>
+</form>

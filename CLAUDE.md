@@ -6,7 +6,8 @@ Plugin context: a Moodle **local** plugin ("Display options"), private and in de
 plugin that draws and stores the accessibility options ("the engine": the one dependency in `version.php`). It gives
 those options a place in Moodle's own pages and decides how long a device keeps them. Moodle **5.3** only
 (`$plugin->supported = [503, 503]`), one job in `.github/workflows/ci.yml`. The approved plan is
-`docs/designs/accessibility-options/stage-2.md` in `moodle-dev`; this repository is built part by part from it.
+`docs/designs/accessibility-options/stage-2.md` in `moodle-dev`, and `stage-3.md` for the question; this repository is
+built part by part from them.
 
 ## Agent orchestration budget (fleet rule, repeated here on purpose)
 
@@ -72,14 +73,26 @@ mdl ci moodle-local_displayoptions --matrix                # tier 3 gate
 - **One tile of the engine's panel is one option.** Spacing is three features on one tile with one lock.
 - **"On" means different from the site's default.** The engine's panel lights a tile that differs from the feature's
   built-in default instead, so the two disagree where an administrator changed a default.
-- **Every page calls `require_login(null, false)` and then `access::require_allowed()`**, held by the same test. The
-  entry in Preferences asks the same rule. No page takes a user id.
+- **Every page asks for a login and then for one of the two rules of `access`**, held by the same test. The
+  entry in Preferences asks the same rule as its page. No page takes a user id.
 - **A "Log in as" confined to a course is refused, one of the whole site is not**: core's preference pages do that
   through `has_capability()` at the system context. `moodle/user:editownprofile` itself is not asked for, because this
   page is to be the only way back to a hidden tab.
 - **Nothing is drawn for a part that is not built**: no placeholder, no disabled control.
-- **The server stores one thing about a person**: the preference `local_displayoptions_tab`. `tests/privacy/provider_test.php`
-  fails on another preference, a table or a file; the change that adds one describes it, exports it and deletes it.
+- **The server stores two things about a person**: the preferences `local_displayoptions_tab` and
+  `local_displayoptions_asked`. `tests/privacy/provider_test.php` fails on another preference, a table or a file; the
+  change that adds one describes it, exports it and deletes it.
+- **The question records no answer** (`classes/local/question.php`): its preference is written before the page is drawn, with
+  one value, so skipping, continuing with nothing and closing the page are the same in the database. No event, no log, no
+  count. "Delete everything" leaves it on purpose, and the page in Preferences says so.
+- **The page of the question acts only in the session that was asked**: the way on is in `$SESSION`, put there by the hook of
+  auth_loginsteps and never read from the request. It is drawn again in that session, because a colour or a profile chosen in
+  the panel loads the page again.
+- **The boxes and their values are in `engine::BOXES`**. A box is written when the person changed it *and* its option is still
+  what the page said: what was chosen meanwhile in the panel stays.
+- **That page completes the login itself** (`device::on_page()` before it decides): what was chosen on the form of the
+  registration enters the account on the first page after the login, and core's header is too late for the decision.
+- **The setting has the values that work.** The notice on the first page brings its own two when it is built.
 - **That preference also says "this person chose something"**: it is written when the account first opens the panel, or when
   a login copies what a visitor changed in it. Without it the button is never shown.
 - **Items of a menu are links.** Core's keyboard handling (`theme_boost/aria`) reads `.text`, which a button does not have,
@@ -117,6 +130,9 @@ mdl ci moodle-local_displayoptions --matrix                # tier 3 gate
 
 - `preferences.php` is `require()`d by `tests/preferences_page_test.php`; a redirect there is the error
   `redirecterrordetected`, so the notice is added before `redirect()` and read with `\core\notification::fetch()`.
+- `tests/question_test.php` draws the page on a stand-in for the frame of auth_loginsteps where that plugin is not installed
+  (`tests/fixtures/core_page_shell.php`, `tests/fixtures/loginsteps/`). `tests/behat/question.feature` needs the real one and
+  skips without it: the repository is private, so only a run on our own machines has it (`.mdl-ci.yml`).
 - PHPUnit sends no headers and runs no script: the panel opening from the link is checked in a browser.
 - `tests/classes/browser.php` stands in for the cookie class (`\core\di`): it keeps what the plugin sets, and `close()`
   drops what ends with the browser. A test enters by `page()`, `complete_user_login()` and `require_logout()`.

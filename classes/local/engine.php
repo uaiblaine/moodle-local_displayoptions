@@ -58,6 +58,17 @@ final class engine {
      */
     public const ADOPTS = ['motion' => 'on', 'colour' => 'highcontrast'];
 
+    /**
+     * @var array What the question after a registration offers, one option each: the box's name => the feature and the
+     *     value it stands for.
+     */
+    public const BOXES = [
+        'largertext' => ['size', '130'],
+        'highcontrast' => ['colour', 'highcontrast'],
+        'clearerletters' => ['font', 'readable'],
+        'lessmovement' => ['motion', 'on'],
+    ];
+
     /** @var string The engine's component. */
     private const COMPONENT = 'local_accessibility';
 
@@ -229,6 +240,65 @@ final class engine {
     }
 
     /**
+     * The boxes this site can offer the current user, each with what its option is now.
+     *
+     * One is left out when the person may not change its option, when the site does not have the value, and when the site's
+     * default does what the box says already.
+     *
+     * @return array The box's name => 'value', the option's, and 'isticked'; empty without an engine.
+     */
+    public static function boxes(): array {
+        $boxes = [];
+        $defaults = self::is_available() ? self::changeable() : [];
+        foreach (self::BOXES as $name => [$id, $value]) {
+            if (
+                isset($defaults[$id])
+                && registry::get($id)->validate($value)
+                && !self::is_box_on($name, $defaults[$id])
+            ) {
+                $now = preferences::get($id);
+                $boxes[$name] = ['value' => $now, 'isticked' => self::is_box_on($name, $now)];
+            }
+        }
+        return $boxes;
+    }
+
+    /**
+     * Whether a value of an option is what a box stands for. Text that is larger still counts as larger text.
+     *
+     * @param string $name The box's name.
+     * @param string $value The option's value.
+     * @return bool
+     */
+    private static function is_box_on(string $name, string $value): bool {
+        [$id, $wanted] = self::BOXES[$name];
+        return $id === 'size' ? (int) $value >= (int) $wanted : $value === $wanted;
+    }
+
+    /**
+     * Writes into the current account the boxes that a person changed.
+     *
+     * A box is changed when it is not as the page drew it. An option that is no longer what the page said was changed
+     * meanwhile in the panel, and stays.
+     *
+     * @param array $was What the page said each option was: the box's name => the value.
+     * @param array $ticked The names of the boxes that are ticked now.
+     * @return bool Whether anything was written.
+     */
+    public static function answer_boxes(array $was, array $ticked): bool {
+        $choice = [];
+        foreach (self::boxes() as $name => $box) {
+            $isticked = in_array($name, $ticked, true);
+            if (($was[$name] ?? null) !== $box['value'] || $isticked === $box['isticked']) {
+                continue;
+            }
+            [$id, $value] = self::BOXES[$name];
+            $choice[$id] = $isticked ? $value : preferences::site_default($id);
+        }
+        return $choice && self::save_choice($choice)['choice'];
+    }
+
+    /**
      * Which option each feature is part of, as {@see self::options_on()} counts them.
      *
      * @return array Feature id => option id, for the features of {@see self::changeable()}.
@@ -307,7 +377,7 @@ final class engine {
     /**
      * Writes a choice into the current account, through the engine and its refusals.
      *
-     * @param array $choice A choice from {@see self::choice_in_cookie()}.
+     * @param array $choice A choice in the form of {@see self::choice_in_cookie()}; a site's default turns an option off.
      * @return array What was written: 'choice', and 'mode', the Light or Dark of core that a colour replaced.
      */
     public static function save_choice(array $choice): array {

@@ -18,6 +18,7 @@ namespace local_displayoptions\output;
 
 use local_displayoptions\local\device;
 use local_displayoptions\local\engine;
+use local_displayoptions\local\question;
 use local_displayoptions\local\tab;
 
 /**
@@ -83,6 +84,7 @@ final class preferences_page implements \renderable, \templatable {
                 device::can_keep() => get_string('devicenotkept', 'local_displayoptions'),
                 default => '',
             },
+            'wasasked' => question::was_shown(),
             'hasbuttons' => (bool) $buttons,
             'buttons' => $buttons,
         ];

@@ -1,2 +1,2 @@
 # Believe a value the engine refuses.
-s/ && registry::get\(\$id\)->validate\(\$value\)//;
+s/(\$value !== \$default) && registry::get\(\$id\)->validate\(\$value\)/$1/;

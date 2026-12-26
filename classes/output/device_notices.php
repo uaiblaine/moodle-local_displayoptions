@@ -30,7 +30,8 @@ final class device_notices implements \renderable, \templatable {
     /**
      * Constructor.
      *
-     * @param array $data What {@see device::for_script()} returned.
+     * @param array $data What {@see device::for_script()} returned, and 'startsover': whether the page has a question of its
+     *     own, so that this one and the news of a copy wait for a later page.
      * @param bool $canask Whether this page may show a notice at all.
      */
     public function __construct(
@@ -51,7 +52,7 @@ final class device_notices implements \renderable, \templatable {
         $isvisitor = !$this->data['account'];
         $notices = [];
         if ($this->canask) {
-            if ($isvisitor || device::can_keep()) {
+            if (!$this->data['startsover'] && ($isvisitor || device::can_keep())) {
                 $notices[] = [
                     'name' => 'question',
                     'title' => get_string('keepquestion', 'local_displayoptions'),
@@ -87,7 +88,7 @@ final class device_notices implements \renderable, \templatable {
                     ],
                 ];
             }
-            if (!$isvisitor && login::take_notice()) {
+            if (!$isvisitor && !$this->data['startsover'] && login::take_notice()) {
                 $notices[] = [
                     'name' => 'copied',
                     'message' => get_string('copiedatlogin', 'local_displayoptions'),
