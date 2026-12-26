@@ -375,6 +375,19 @@ final class engine {
     }
 
     /**
+     * Whether the current account has something the engine did not take from the device by itself: another option, or
+     * colours the person made, in use or not.
+     *
+     * @return bool
+     */
+    public static function has_own_choice(): bool {
+        if (preferences::custom_scheme() !== null) {
+            return true;
+        }
+        return (bool) array_diff_assoc(self::choice_in_account(), self::ADOPTS);
+    }
+
+    /**
      * Writes a choice into the current account, through the engine and its refusals.
      *
      * @param array $choice A choice in the form of {@see self::choice_in_cookie()}; a site's default turns an option off.

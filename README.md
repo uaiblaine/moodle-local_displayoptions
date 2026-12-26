@@ -66,12 +66,14 @@ The button on the edge of the page
 - Its place is kept in the account, and the pages open in the same browser follow it at once.
 
 
-The question after a registration
----------------------------------
+One question, asked once
+-----------------------
 
-On a site with `auth_loginsteps`, somebody who has just created an account there may be asked, once, how the pages should
-look. **It is off as installed.** The question has a page of its own, after the account exists and before the person goes
-on, so nothing depends on the answer.
+A person may be asked, once in the life of the account, how the pages should look. **It is off as installed**, and the
+setting "Ask how the pages should look" says who is asked.
+
+**After a registration.** On a site with `auth_loginsteps`, somebody who has just created an account there gets a page of
+its own, after the account exists and before the person goes on, so nothing depends on the answer.
 
 | Box | What it sets | Value |
 |---|---|---|
@@ -89,6 +91,22 @@ on, so nothing depends on the answer.
 - Somebody who already chose something in the panel of the registration is not asked.
 - The question is asked in the session that created the account. A second factor or a site policy that comes in between leaves
   it out, and so does an account confirmed in another browser.
+
+**On the first page.** Everybody that page does not reach can get a notice: who registers in Moodle's own form, comes from
+another login or was added by an administrator, and, if the site wants, who already had an account.
+
+- It is a box at the top of the Dashboard, My courses, the home page, a category or the main page of a course, whichever the
+  person opens first. Never in an activity, in a page the app opened or in a "Log in as" session.
+- "See the options" opens the engine's panel, and "Dismiss" closes the box. It counts as asked when a button is pressed, or
+  after four seconds on the screen. Somebody who leaves the page before that gets it on the next one.
+- Whoever was asked after the registration, opened the panel, or has an option or colours of their own, does not get it. Less
+  motion or high contrast alone do not count, because the engine takes those two from the device by itself. After "Delete
+  everything" nothing is left that says somebody had found the options, and who was never asked is asked once.
+- "Accounts created from now on" counts from the moment the value is saved on the settings page. A value written in another way
+  (the command line, `config.php`) has no such moment, and then nobody is asked on the first page.
+
+Both the page and the notice say that the options are in the profile menu. That is the engine's setting "How users open the
+panel", at any value with the user menu.
 
 **Before turning it on**, show this section and the next to whoever answers for personal data in the institution. An
 option such as high contrast can suggest a health condition, and some laws treat data that reveals health as sensitive.
@@ -151,7 +169,7 @@ One setting, in "Site administration", "Plugins", "Local plugins", "Display opti
 
 | Setting | Values | As installed |
 |---|---|---|
-| `local_displayoptions/question`, "Ask how the pages should look" | Off; After a registration | Off |
+| `local_displayoptions/question`, "Ask how the pages should look" | Off; After a registration; Also on the first page, for accounts created from now on; Also on the first page, for everybody | Off |
 
 No capabilities. The pages need an account: visitors and the guest are refused, and so is a "Log in as" session confined to a
 course, as in core's own preference pages. The right to edit one's profile is not needed.
@@ -165,14 +183,15 @@ On the server, two user preferences, described and exported through the Privacy 
 | Preference | What it holds | How long |
 |---|---|---|
 | `local_displayoptions_tab` | Where the button on the edge of the page is, and whether the person hid it | From the first time they open the panel, or tick a box of the question, until "Delete everything" |
-| `local_displayoptions_asked` | That the question after the registration was shown. One value for everybody: not whether they answered, nor what, nor when | From when the question is shown until the account is deleted. "Delete everything" leaves it, or the question would come back |
+| `local_displayoptions_asked` | That the question was shown, after the registration or on the first page. One value for everybody: not whether they answered, nor what, nor when | From when the question is shown until the account is deleted. "Delete everything" leaves it, or the question would come back |
 
 There is no table and no file, and no log or report of the answers.
 Four ways of Moodle's own show a person's preferences, the engine's included, to somebody else: a course backup with user
 data that is not anonymous, "Log in as", the web service for whoever may configure the site, and the file of a data request
 for whoever may download everybody's. The options are user preferences of the engine, which
 describes and exports them itself. During a session, the server remembers which
-options a login copied, for "Undo". The plugin keeps one setting, a secret created when it is installed.
+options a login copied, for "Undo". Besides the setting above, the plugin keeps a secret created when it is installed, and
+the moment from which accounts count as new.
 
 In the browser, two cookies, described through the Privacy API:
 

@@ -28,6 +28,7 @@
  */
 import Notification from 'core/notification';
 import Pending from 'core/pending';
+import {setUserPreference} from 'core_user/repository';
 import {ask, getOptions, reload, show} from 'local_displayoptions/page';
 
 /** @type {string} The cookie's value when a visitor asks to keep the options; the next page adds what they are. */
@@ -41,6 +42,12 @@ const SAVED_AFTER = [100, 800];
 
 /** @type {number} The panel's script opens it again after a reload made from it; the question waits for that. */
 const REOPENED_AFTER = 500;
+
+/**
+ * @type {number} How long the notice of the first page is there before it counts as seen, in milliseconds. Longer than it
+ *     takes the panel's script to save what the device asks for and load the page again, on an account's first visit.
+ */
+const SEEN_AFTER = 4000;
 
 /**
  * @type {number} How long after a click in the panel the page may be left for it, in seconds. Longer than a save takes,
@@ -64,6 +71,9 @@ let click = null;
 let hasChanged = false;
 let hasOpened = false;
 let question = null;
+
+/** @type {HTMLElement|null} The notice that asks how the pages should look, once in an account's life. */
+let firstPage = null;
 
 /**
  * A cookie's value.
@@ -240,7 +250,10 @@ const askToKeep = () => {
     if (answer || !isDue || !panel.hidden || question || !differences(now, null).length) {
         return;
     }
-    question = show('question');
+    // One question at a time. The panel gave the focus back to what opened it, which may be in the notice that goes.
+    question = show('question', firstPage?.contains(document.activeElement) ? firstPage : null);
+    firstPage?.remove();
+    firstPage = null;
     question?.addEventListener('click', (e) => {
         const chosen = e.target.closest('[data-action]')?.dataset.action;
         if (chosen) {
@@ -269,6 +282,32 @@ const tellCopy = () => {
         ask('undo_login_copy').then(reload).catch(Notification.exception);
     });
     return !!notice;
+};
+
+/**
+ * Ask how the pages should look, on the first page of an account that was never asked, and note that it was.
+ *
+ * The note is the same whatever is pressed, and it is not written by the server: somebody who left the page at once, or
+ * whose page was loaded again by the panel's script, has seen nothing and gets it on the next page.
+ */
+const askOnce = async() => {
+    const notice = options.asked ? show('asked') : null;
+    if (!notice) {
+        return;
+    }
+    firstPage = notice;
+    const pending = new Pending('local_displayoptions/device:asked');
+    notice.querySelector('[data-action="dismiss"]').addEventListener('click', () => notice.remove());
+    await new Promise((resolve) => {
+        notice.querySelectorAll('.btn').forEach((button) => button.addEventListener('click', resolve));
+        setTimeout(resolve, SEEN_AFTER);
+    });
+    try {
+        await setUserPreference(options.asked, 1);
+    } catch (e) {
+        // Not saved, so the next page asks. That is no reason to interrupt anybody.
+    }
+    pending.resolve();
 };
 
 /**
@@ -317,6 +356,7 @@ export const init = () => {
         if (options.startsover) {
             startOver();
         }
+        askOnce();
     }
     hasOpened = !panel.hidden;
     document.addEventListener(options.opened, panelOpened);

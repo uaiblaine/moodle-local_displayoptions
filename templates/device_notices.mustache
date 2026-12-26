@@ -36,6 +36,7 @@
         * message - The text.
         * link - Where the text leads, with url and label, or null.
         * hasbuttons - Whether it has buttons.
+        * opens - A link that opens the panel, with panel, its id, and label, or null.
         * buttons - The buttons.
             * action - What it does.
             * label - Its name. The two answers look alike: which one is right depends on whose computer it is.
@@ -51,9 +52,22 @@
                 "message": "Kept options stay on for 60 days from the last visit.",
                 "link": {"url": "#", "label": "Your preferences"},
                 "hasbuttons": true,
+                "opens": null,
                 "buttons": [
                     {"action": "keep", "label": "Keep"},
                     {"action": "now", "label": "Only now"}
+                ],
+                "isclosable": false
+            },
+            {
+                "name": "asked",
+                "title": "Would you like to adjust how the pages look?",
+                "message": "Larger text, more contrast, less movement.",
+                "link": null,
+                "hasbuttons": true,
+                "opens": {"panel": "display-options-panel", "label": "See the options"},
+                "buttons": [
+                    {"action": "dismiss", "label": "Dismiss"}
                 ],
                 "isclosable": false
             }
@@ -68,6 +82,9 @@
             <p class="mb-0">{{message}}{{#link}} <a class="alert-link text-decoration-underline" href="{{url}}">{{label}}</a>{{/link}}</p>
             {{#hasbuttons}}
             <div class="d-flex flex-wrap gap-2 mt-2">
+                {{#opens}}
+                <a class="btn btn-sm btn-secondary" href="#{{panel}}">{{label}}</a>
+                {{/opens}}
                 {{#buttons}}
                 <button type="button" class="btn btn-sm btn-secondary" data-action="{{action}}">{{label}}</button>
                 {{/buttons}}

@@ -41,6 +41,7 @@ $string['deleteall'] = 'Delete everything';
 $string['deletedall'] = 'Everything that was kept was deleted';
 $string['devicekept'] = 'This device keeps a copy too, so that pages look like this before you log in. The copy lasts {$a} days from your last visit.';
 $string['devicenotkept'] = 'This device keeps no copy of your options, so they do not apply before you log in.';
+$string['dismiss'] = 'Dismiss';
 $string['engineunavailable'] = 'No accessibility options are available on this site at the moment.';
 $string['entry'] = 'Accessibility';
 $string['forgotten'] = 'This device no longer keeps your options';
@@ -49,7 +50,7 @@ $string['keepondevice'] = 'Keep on this device';
 $string['keepquestion'] = 'Keep these accessibility options on this device?';
 $string['keepquestionaccount'] = 'They are in your account. Kept here, they also apply before you log in, for {$a} days from your last visit. On a computer that other people use, choose "Only now".';
 $string['keepquestionvisitor'] = 'Kept here, they apply to everybody who opens this site in this browser, for {$a} days from the last visit. On a computer that other people use, choose "Only now".';
-$string['keptasked'] = 'Your account also keeps a note that you were asked once, when you registered, how the pages should look. The note does not say what you answered. "Delete everything" leaves it, so that you are not asked again.';
+$string['keptasked'] = 'Your account also keeps a note that you were asked once how the pages should look. The note does not say what you answered. "Delete everything" leaves it, so that you are not asked again.';
 $string['keptheading'] = 'What is kept';
 $string['keptinaccount'] = 'Your account keeps the options you choose and any colours you make yourself, so they are here on every device you log in on. Your profile does not show them to anybody.';
 $string['keptnow'] = 'This device now keeps your options';
@@ -68,23 +69,31 @@ $string['privacy:metadata:cookie:visit'] = 'Until the browser closes: which opti
 $string['privacy:metadata:preference:asked'] = 'That the question about how the pages should look was shown to the person. It does not say whether they answered, or what. It stays when the person deletes their options, so that they are not asked again.';
 $string['privacy:metadata:preference:tab'] = 'Where the person put the button on the edge of the page, and whether they hid it.';
 $string['question'] = 'Ask how the pages should look';
-$string['question_desc'] = 'One optional question for somebody who has just created an account: larger text, high contrast, clearer letters and less movement, each a box to tick. What is ticked becomes an accessibility option of the account, which the person can change or erase at any time.
+$string['question_desc'] = 'One optional question about larger text, high contrast, clearer letters and less movement, asked once. What a person chooses becomes an accessibility option of their account, which they can change or erase at any time.
 
 * **Off**: nobody is asked.
-* **After a registration**: the question has a page of its own, right after the account is created and before the person goes on. Only registrations made in the plugin auth_loginsteps have it; without that plugin nobody is asked.
+* **After a registration**: the question has a page of its own, right after the account is created and before the person goes on. Only registrations made in the plugin auth_loginsteps have it.
+* **Also on the first page, for accounts created from now on**: as above, and whoever creates an account in another way, or missed that page, gets a notice on the Dashboard, My courses, the home page, a category or a course, whichever they open first. "From now on" is the moment you save this value.
+* **Also on the first page, for everybody**: as above, for the accounts that exist already too. On the day you save this, each person starts seeing the notice, one time.
+
+The notice does not appear to somebody who has already opened the options or changed one.
 
 An option such as high contrast can suggest a health condition. Before turning this on, show it to whoever answers for personal data in your institution, and check what your privacy notice says. The README of this plugin lists what is stored and who can read it.';
 $string['questionafterregistration'] = 'After a registration';
 $string['questionall'] = 'See all the options';
+$string['questioneverybody'] = 'Also on the first page, for everybody';
 $string['questionheading'] = 'Would you like to adjust how the pages look?';
 $string['questionkept'] = 'Optional. We do not ask why, and your profile does not show it. What you tick is kept in your account. To erase it: Preferences, Accessibility options.';
 $string['questionlead'] = 'Tick what helps you, or just continue. You can change it at any time in your profile menu.';
+$string['questionnewaccounts'] = 'Also on the first page, for accounts created from now on';
+$string['questionnotice'] = 'Larger text, more contrast, less movement. This question appears once; the options stay in your profile menu.';
 $string['questionoff'] = 'Off';
 $string['questionskip'] = 'Skip';
 $string['questionsubtitle'] = 'One optional question';
 $string['questiontitle'] = 'Your account is ready';
 $string['rowmany'] = '{$a} on';
 $string['rowone'] = 'One on';
+$string['seeoptions'] = 'See the options';
 $string['showtab'] = 'Show the button';
 $string['stopkeeping'] = 'Stop keeping on this device';
 $string['tabdown'] = 'Move down';

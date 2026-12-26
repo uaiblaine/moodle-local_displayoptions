@@ -24,6 +24,7 @@
 
 use local_displayoptions\hook_callbacks;
 use local_displayoptions\local\access;
+use local_displayoptions\local\question;
 use local_displayoptions\local\tab;
 
 /**
@@ -72,18 +73,28 @@ function local_displayoptions_render_navbar_output(renderer_base $renderer): str
 }
 
 /**
- * The preferences a page may change through core's own service: where the tab is, by its own account only.
+ * The preferences a page may change through core's own service: where the tab is, and that the question was shown, each by
+ * its own account only.
  *
  * @return array
  */
 function local_displayoptions_user_preferences(): array {
+    $isown = fn($user) => (int) $user->id === (int) $GLOBALS['USER']->id && access::is_own_device();
     return [
         tab::PREFERENCE => [
             'type' => PARAM_ALPHANUMEXT,
             'null' => NULL_NOT_ALLOWED,
             'default' => tab::FIRST_PLACE,
             'cleancallback' => fn($value) => tab::clean($value),
-            'permissioncallback' => fn($user) => (int) $user->id === (int) $GLOBALS['USER']->id && access::is_own_device(),
+            'permissioncallback' => $isown,
+        ],
+        question::PREFERENCE => [
+            'type' => PARAM_INT,
+            'null' => NULL_NOT_ALLOWED,
+            'default' => 1,
+            // One value for everybody, whatever is sent.
+            'cleancallback' => fn() => 1,
+            'permissioncallback' => $isown,
         ],
     ];
 }

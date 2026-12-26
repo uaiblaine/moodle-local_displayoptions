@@ -109,6 +109,8 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         }
         $expected = [
             'engine.php: set_user_preference self::COLOUR_MODE',
+            // The moment from which accounts count as new: of the site, not of a person.
+            'question.php: set_config self::SINCE',
             'question.php: set_user_preference self::PREFERENCE',
             'tab.php: set_user_preference self::PREFERENCE',
         ];
