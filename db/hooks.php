@@ -52,10 +52,14 @@ $callbacks = [
         // Before the engine's own callback (100): what hides its floating button has to come before the button.
         'priority' => 200,
     ],
-    // Core never calls the two below on a site without the plugin that asks.
+    // Core never calls the three below on a site without the plugin that asks.
     [
         'hook' => \auth_loginsteps\hook\band_link::class,
         'callback' => [\local_displayoptions\hook_callbacks::class, 'band_link'],
+    ],
+    [
+        'hook' => \auth_loginsteps\hook\new_account_step::class,
+        'callback' => [\local_displayoptions\hook_callbacks::class, 'new_account_step'],
     ],
     [
         'hook' => \theme_dimensions\hook\display_row::class,

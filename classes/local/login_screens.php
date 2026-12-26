@@ -17,7 +17,8 @@
 namespace local_displayoptions\local;
 
 /**
- * The panel on the screens of auth_loginsteps, where the engine does nothing by itself.
+ * The panel on the screens of auth_loginsteps, and on this plugin's own page in the same frame, where the engine does
+ * nothing by itself.
  *
  * Those screens have the layout "embedded", which the engine leaves alone because activities are framed on it. Until it
  * lets a page ask for its panel, this class has it drawn there. On that day tests/local/engine_contract_test.php fails,
@@ -43,7 +44,7 @@ final class login_screens {
     public static function has(\moodle_page $page): bool {
         global $SESSION;
         return $page->pagelayout === self::LAYOUT
-            && str_starts_with($page->pagetype, self::PAGES)
+            && (str_starts_with($page->pagetype, self::PAGES) || $page->pagetype === question::PAGE_TYPE)
             // A course opened inside another system: the session gives every page this layout, and engine::draw() could
             // not lend it another one.
             && empty($SESSION->forcepagelayout);

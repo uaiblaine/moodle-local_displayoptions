@@ -344,6 +344,29 @@ final class engine_contract_test extends \advanced_testcase {
     }
 
     /**
+     * Each box of the question stands for a value the engine has, is off as installed, and is what its words say.
+     */
+    public function test_the_boxes_are_what_they_say(): void {
+        $this->resetAfterTest();
+        $this->setUser($this->getDataGenerator()->create_user());
+        $words = ['size' => '130%', 'colour' => 'High contrast', 'font' => 'Atkinson Hyperlegible', 'motion' => 'Stopped'];
+        $this->assertSame(array_keys($words), array_column(engine::BOXES, 0));
+        foreach (engine::BOXES as [$id, $value]) {
+            $this->assertContains($id, preferences::enabled_ids(), self::changed("the feature $id"));
+            $this->assertTrue(registry::get($id)->validate($value), self::changed("the value $value of $id"));
+            $this->assertNotSame($value, preferences::site_default($id), self::changed("the default of $id"));
+            $this->assertSame($words[$id], registry::get($id)->value_label($value), self::changed("the value $value of $id"));
+        }
+        $scheme = json_decode(scheme::presets()['highcontrast']->to_json(), true);
+        $this->assertSame(['#000000', '#ffffff'], [$scheme['bg'], $scheme['text']], self::changed('the colours of highcontrast'));
+        // The sample beside the words is in that font.
+        $font = 'local_accessibility_readable';
+        $this->assertStringContainsString("font-family: $font;", $this->engine_file('styles.css'), self::changed("the font $font"));
+        $styles = file_get_contents(dirname(__DIR__, 2) . '/styles.css');
+        $this->assertStringContainsString("font-family: $font,", $styles);
+    }
+
+    /**
      * The panel has the id the entries link to, and its script opens it for such a link.
      */
     public function test_the_panel_keeps_its_id(): void {

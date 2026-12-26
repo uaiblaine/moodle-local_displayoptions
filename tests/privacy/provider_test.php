@@ -22,6 +22,7 @@ use core_privacy\local\metadata\types\user_preference;
 use core_privacy\local\request\writer;
 use core_privacy\manager;
 use local_displayoptions\local\device;
+use local_displayoptions\local\question;
 use local_displayoptions\local\tab;
 use PHPUnit\Framework\Attributes\CoversClass;
 
@@ -42,14 +43,18 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
     }
 
     /**
-     * The preference and each cookie the code names are described, in words that exist.
+     * Each preference and each cookie the code names is described, in words that exist.
      */
     public function test_everything_kept_is_described(): void {
         $items = provider::get_metadata(new collection('local_displayoptions'))->get_collection();
-        $this->assertCount(2, $items);
-        $this->assertInstanceOf(user_preference::class, $items[0]);
-        $this->assertSame(tab::PREFERENCE, $items[0]->get_name());
-        $this->assertInstanceOf(external_location::class, $items[1]);
+        $preferences = array_filter($items, fn($item) => $item instanceof user_preference);
+        $this->assertSame(
+            [tab::PREFERENCE, question::PREFERENCE],
+            array_map(fn($item) => $item->get_name(), array_values($preferences))
+        );
+        $locations = array_values(array_filter($items, fn($item) => $item instanceof external_location));
+        $this->assertCount(1, $locations);
+        $this->assertCount(count($preferences) + 1, $items);
         // The engine's cookie, and one field for each cookie of this plugin.
         $names = array_filter(
             (new \ReflectionClass(device::class))->getConstants(),
@@ -57,20 +62,23 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         );
         $described = array_map(fn($name) => substr($name, strlen('local_displayoptions_')), array_values($names));
         $described[] = 'options';
-        $this->assertEqualsCanonicalizing($described, array_keys($items[1]->get_privacy_fields()));
-        $strings = [$items[0]->get_summary(), $items[1]->get_summary(), ...array_values($items[1]->get_privacy_fields())];
+        $this->assertEqualsCanonicalizing($described, array_keys($locations[0]->get_privacy_fields()));
+        $strings = array_map(fn($item) => $item->get_summary(), $items);
+        array_push($strings, ...array_values($locations[0]->get_privacy_fields()));
         foreach ($strings as $string) {
             $this->assertTrue(get_string_manager()->string_exists($string, 'local_displayoptions'), $string);
         }
     }
 
     /**
-     * The place of the button is exported for the person it is of, whoever asks; one who has none exports nothing.
+     * The place of the button, and that the question was shown, are exported for the person they are of, whoever asks; one
+     * who has none exports nothing.
      */
     public function test_the_preference_is_exported(): void {
         $this->resetAfterTest();
         [$one, $two] = [$this->getDataGenerator()->create_user(), $this->getDataGenerator()->create_user()];
         set_user_preference(tab::PREFERENCE, 'start-60-hidden', $one);
+        set_user_preference(question::PREFERENCE, 1, $one);
         $this->setUser($two);
         provider::export_user_preferences($two->id);
         $writer = writer::with_context(\context_system::instance());
@@ -78,6 +86,8 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         provider::export_user_preferences($one->id);
         $exported = $writer->get_user_preferences('local_displayoptions');
         $this->assertSame('start-60-hidden', $exported->{tab::PREFERENCE}->value);
+        $this->assertSame('1', $exported->{question::PREFERENCE}->value);
+        $this->assertStringContainsString('does not say', $exported->{question::PREFERENCE}->description);
     }
 
     /**
@@ -94,10 +104,14 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         foreach ($files as $file) {
             preg_match_all($writes, php_strip_whitespace($file), $matches, PREG_SET_ORDER);
             foreach ($matches as [, $function, $what]) {
-                $found["$function $what"] = true;
+                $found[basename($file) . ": $function $what"] = true;
             }
         }
-        $expected = ['set_user_preference self::COLOUR_MODE', 'set_user_preference self::PREFERENCE'];
+        $expected = [
+            'engine.php: set_user_preference self::COLOUR_MODE',
+            'question.php: set_user_preference self::PREFERENCE',
+            'tab.php: set_user_preference self::PREFERENCE',
+        ];
         $this->assertEqualsCanonicalizing($expected, array_keys($found));
     }
 }

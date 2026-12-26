@@ -255,4 +255,42 @@ final class engine_test extends \advanced_testcase {
         $this->setUser(null);
         $this->assertFalse(engine::turn_all_off());
     }
+
+    /**
+     * A box is offered while the person may change its option here, the site has its value, and nobody has it by default.
+     */
+    public function test_a_box_is_offered_where_it_does_something(): void {
+        $all = array_keys(engine::BOXES);
+        $this->assertSame($all, array_keys(engine::boxes()));
+
+        set_config('lock_motion', 1, 'local_accessibility');
+        $this->assertSame(array_slice($all, 0, 3), array_keys(engine::boxes()));
+        unset_config('lock_motion', 'local_accessibility');
+
+        // The site took this font out of its list.
+        set_config('fonts_available', 'lexend', 'local_accessibility');
+        $this->assertNotContains('clearerletters', array_keys(engine::boxes()));
+        unset_config('fonts_available', 'local_accessibility');
+
+        // Everybody has larger text already, and at 120 % not yet.
+        set_config('default_size', '140', 'local_accessibility');
+        $this->assertNotContains('largertext', array_keys(engine::boxes()));
+        set_config('default_size', '120', 'local_accessibility');
+        $this->assertSame(['value' => '120', 'isticked' => false], engine::boxes()['largertext']);
+
+        $this->set_every_feature(0);
+        $this->assertSame([], engine::boxes());
+    }
+
+    /**
+     * Taking a tick away gives the option the site's default, whatever it is.
+     */
+    public function test_a_box_without_its_tick_is_the_site_default(): void {
+        set_config('default_size', '120', 'local_accessibility');
+        preferences::set('size', '130');
+        $this->assertTrue(engine::boxes()['largertext']['isticked']);
+        $this->assertTrue(engine::answer_boxes(['largertext' => '130'], []));
+        $this->assertSame('120', preferences::get('size'));
+        $this->assertFalse(engine::answer_boxes(['largertext' => '120'], []));
+    }
 }

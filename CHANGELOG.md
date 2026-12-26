@@ -22,5 +22,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   in the navbar of the pages that can be seen without logging in. The engine's floating button is hidden while one is in
   sight.
 - A row in the profile menu of `theme_dimensions`, with how many options are on.
+- One optional question right after an account is created in `auth_loginsteps`, on a page of its own: larger text, high
+  contrast, clearer letters and less movement. What is ticked becomes an option of the account, and skipping leaves only
+  the note that the question was shown. The setting "Ask how the pages should look" turns it on; it is off as installed.
 - In Preferences, "Keep on this device", "Stop keeping on this device" and "Delete everything".
-- The privacy statement: one user preference, the place of the button, and two cookies in the browser.
+- The privacy statement: two user preferences, the place of the button and that the question was shown, and two cookies in
+  the browser.

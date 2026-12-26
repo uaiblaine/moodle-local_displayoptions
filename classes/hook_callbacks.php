@@ -17,6 +17,7 @@
 namespace local_displayoptions;
 
 use auth_loginsteps\hook\band_link;
+use auth_loginsteps\hook\new_account_step;
 use core\hook\output\before_footer_html_generation;
 use core\hook\output\before_html_attributes;
 use core\hook\output\before_http_headers;
@@ -26,6 +27,7 @@ use local_displayoptions\local\device;
 use local_displayoptions\local\engine;
 use local_displayoptions\local\entries;
 use local_displayoptions\local\login_screens;
+use local_displayoptions\local\question;
 use local_displayoptions\output\device_notices;
 use local_displayoptions\output\entry;
 use local_displayoptions\output\tab;
@@ -108,6 +110,17 @@ final class hook_callbacks {
     }
 
     /**
+     * Gives auth_loginsteps the page to show somebody who has just created an account.
+     *
+     * @param new_account_step $hook The hook.
+     */
+    public static function new_account_step(new_account_step $hook): void {
+        if (self::is_installed()) {
+            question::answer_step($hook);
+        }
+    }
+
+    /**
      * Gives the profile layer of theme_dimensions its row.
      *
      * @param display_row $hook The hook.
@@ -141,6 +154,8 @@ final class hook_callbacks {
         }
         // A quiz in a secure window has the engine's own button, and nothing else to look at.
         $isquiet = $page->pagelayout === 'secure';
+        // The page of the question asks one thing, and what is chosen there is not asked about on the page after it.
+        $data['startsover'] = $page->pagetype === question::PAGE_TYPE;
         $hook->add_html($hook->renderer->render(new device_notices($data, !$isquiet)));
         $page->requires->js_call_amd('local_displayoptions/device', 'init');
         if ($data['account'] && !$isquiet) {

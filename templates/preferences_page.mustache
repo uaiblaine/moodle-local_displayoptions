@@ -36,6 +36,7 @@
     * turnalloff - The context of core/single_button; null when nothing is on.
     * showtab - The context of core/single_button; null when the button on the edge of the page is not hidden.
     * device - What this device keeps, or an empty string when the session has no device of its own.
+    * wasasked - Whether the account has the note that the question after a registration was shown.
     * hasbuttons - Whether there is a button about what is kept.
     * buttons - Each one's context of core/single_button.
 
@@ -62,6 +63,7 @@
         },
         "showtab": null,
         "device": "This device keeps nothing.",
+        "wasasked": true,
         "hasbuttons": true,
         "buttons": [
             {
@@ -114,6 +116,9 @@
         {{#device}}
         <p>{{device}}</p>
         {{/device}}
+        {{#wasasked}}
+        <p>{{#str}}keptasked, local_displayoptions{{/str}}</p>
+        {{/wasasked}}
         {{#hasbuttons}}
         <div class="d-flex flex-wrap gap-2">
             {{#buttons}}

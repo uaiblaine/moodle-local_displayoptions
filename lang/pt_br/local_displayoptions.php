@@ -27,6 +27,14 @@ defined('MOODLE_INTERNAL') || die();
 $string['answeredkeep'] = 'Estas opções ficam guardadas neste aparelho por {$a} dias a partir da última visita.';
 $string['answerednowaccount'] = 'Este aparelho não guarda nada. As opções continuam na sua conta.';
 $string['answerednowvisitor'] = 'Estas opções terminam quando você fechar o navegador.';
+$string['boxclearerletters'] = 'Letras fáceis de diferenciar';
+$string['boxclearerlettersinfo'] = 'O i maiúsculo e o L minúsculo não se confundem';
+$string['boxhighcontrast'] = 'Alto contraste';
+$string['boxhighcontrastinfo'] = 'Texto claro em fundo preto';
+$string['boxlargertext'] = 'Texto maior';
+$string['boxlargertextinfo'] = 'Cerca de um terço maior';
+$string['boxlessmovement'] = 'Menos movimento';
+$string['boxlessmovementinfo'] = 'Reduz as animações da página';
 $string['changeoptions'] = 'Mudar as opções';
 $string['copiedatlogin'] = 'As opções de acessibilidade em uso aqui antes de você entrar agora estão na sua conta.';
 $string['deleteall'] = 'Apagar tudo';
@@ -41,6 +49,7 @@ $string['keepondevice'] = 'Manter neste aparelho';
 $string['keepquestion'] = 'Manter estas opções de acessibilidade neste aparelho?';
 $string['keepquestionaccount'] = 'Elas estão na sua conta. Mantidas aqui, também valem antes de você entrar, por {$a} dias a partir da sua última visita. Em um computador que outras pessoas usam, escolha "Só agora".';
 $string['keepquestionvisitor'] = 'Mantidas aqui, elas valem para todas as pessoas que abrirem este site neste navegador, por {$a} dias a partir da última visita. Em um computador que outras pessoas usam, escolha "Só agora".';
+$string['keptasked'] = 'Sua conta também guarda um registro de que perguntamos uma vez, no seu cadastro, como as páginas devem aparecer. O registro não diz o que você respondeu. "Apagar tudo" não o remove, para que a pergunta não volte.';
 $string['keptheading'] = 'O que fica guardado';
 $string['keptinaccount'] = 'Sua conta guarda as opções que você escolhe e as cores que você cria, e por isso elas aparecem em todos os aparelhos em que você entra. Seu perfil não as mostra a ninguém.';
 $string['keptnow'] = 'Este aparelho agora guarda as suas opções';
@@ -56,7 +65,24 @@ $string['privacy:metadata:cookie'] = 'Cookies no navegador de quem usa opções 
 $string['privacy:metadata:cookie:kept'] = 'Quando a pessoa pede para manter as opções no aparelho: uma marca que reconhece a mesma conta no próximo login e não mostra de quem ela é.';
 $string['privacy:metadata:cookie:options'] = 'As próprias opções, no cookie do plugin que as oferece.';
 $string['privacy:metadata:cookie:visit'] = 'Até o navegador fechar: quais opções foram alteradas e a resposta sobre mantê-las.';
+$string['privacy:metadata:preference:asked'] = 'Que a pergunta sobre como as páginas devem aparecer foi mostrada à pessoa. Não diz se ela respondeu, nem o quê. Permanece quando a pessoa apaga as opções, para que a pergunta não volte.';
 $string['privacy:metadata:preference:tab'] = 'Onde a pessoa colocou o botão na borda da página e se ela o escondeu.';
+$string['question'] = 'Perguntar como as páginas devem aparecer';
+$string['question_desc'] = 'Uma pergunta opcional para quem acabou de criar uma conta: texto maior, alto contraste, letras fáceis de diferenciar e menos movimento, cada um em uma caixa para marcar. O que for marcado vira uma opção de acessibilidade da conta, que a pessoa pode mudar ou apagar quando quiser.
+
+* **Desligada**: ninguém recebe a pergunta.
+* **Depois do cadastro**: a pergunta tem uma página própria, logo depois de a conta ser criada e antes de a pessoa seguir. Só os cadastros feitos no plugin auth_loginsteps têm essa página; sem esse plugin, ninguém recebe a pergunta.
+
+Uma opção como alto contraste pode sugerir uma condição de saúde. Antes de ligar, mostre isto a quem responde pelos dados pessoais na sua instituição e confira o que diz o seu aviso de privacidade. O README deste plugin lista o que é armazenado e quem pode ler.';
+$string['questionafterregistration'] = 'Depois do cadastro';
+$string['questionall'] = 'Ver todas as opções';
+$string['questionheading'] = 'Quer ajustar a aparência das páginas?';
+$string['questionkept'] = 'Opcional. Não perguntamos o motivo, e o seu perfil não mostra isso a ninguém. O que você marcar fica guardado na sua conta. Para apagar: Preferências, Opções de acessibilidade.';
+$string['questionlead'] = 'Marque o que ajuda você, ou apenas continue. Dá para mudar quando quiser, no menu do seu perfil.';
+$string['questionoff'] = 'Desligada';
+$string['questionskip'] = 'Pular';
+$string['questionsubtitle'] = 'Uma pergunta opcional';
+$string['questiontitle'] = 'Sua conta está pronta';
 $string['rowmany'] = '{$a} ligadas';
 $string['rowone'] = 'Uma ligada';
 $string['showtab'] = 'Mostrar o botão';

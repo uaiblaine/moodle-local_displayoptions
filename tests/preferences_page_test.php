@@ -19,8 +19,10 @@ namespace local_displayoptions;
 use core\session\manager;
 use local_accessibility\preferences;
 use local_displayoptions\local\device;
+use local_displayoptions\local\question;
 use local_displayoptions\local\tab;
 use local_displayoptions\tests\browser;
+use local_displayoptions\tests\page_visits;
 use PHPUnit\Framework\Attributes\CoversFunction;
 use PHPUnit\Framework\Attributes\CoversClass;
 
@@ -40,6 +42,8 @@ require_once($CFG->dirroot . '/local/displayoptions/lib.php');
 #[CoversClass(output\preferences_page::class)]
 #[CoversFunction('local_displayoptions_extend_navigation_user_settings')]
 final class preferences_page_test extends \advanced_testcase {
+    use page_visits;
+
     /** @var string The address of the page, below the site's own. */
     private const URL = '/local/displayoptions/preferences.php';
 
@@ -59,78 +63,6 @@ final class preferences_page_test extends \advanced_testcase {
     protected function tearDown(): void {
         $_COOKIE = $this->cookies;
         parent::tearDown();
-    }
-
-    /**
-     * Runs preferences.php as a request by the current user would, and returns what it printed.
-     *
-     * The page finds config.php relative to the working directory, which PHPUnit has already loaded, so the
-     * require does nothing. PHP warnings are collected and fail the test.
-     *
-     * @param array $get The parameters in the address.
-     * @param array $post The parameters in the body.
-     * @return string What the page printed.
-     */
-    private function visit(array $get = [], array $post = []): string {
-        // The page runs in this method's scope and reads these as its globals.
-        global $CFG, $DB, $OUTPUT, $PAGE, $USER, $SITE;
-
-        $PAGE = new \moodle_page();
-        $OUTPUT = new \bootstrap_renderer();
-        $_GET = $get;
-        $_POST = $post;
-        $cwd = getcwd();
-        $warnings = [];
-        set_error_handler(function (int $number, string $message) use (&$warnings): bool {
-            $warnings[] = $message;
-            return true;
-        }, E_WARNING | E_NOTICE);
-        chdir($CFG->dirroot . '/local/displayoptions');
-        ob_start();
-        try {
-            require($CFG->dirroot . self::URL);
-        } finally {
-            $output = ob_get_clean();
-            restore_error_handler();
-            chdir($cwd);
-            $_GET = [];
-            $_POST = [];
-        }
-        $this->assertSame([], $warnings);
-        return (string) $output;
-    }
-
-    /**
-     * What plugins add to the end of the page that was just visited.
-     *
-     * The renderer core uses on the command line prints no header and no footer, so the footer's hook is asked here.
-     *
-     * @return string The markup.
-     */
-    private function footer(): string {
-        global $PAGE;
-        $renderer = $PAGE->get_renderer('core', null, RENDERER_TARGET_GENERAL);
-        $hook = new \core\hook\output\before_footer_html_generation($renderer);
-        \core\di::get(\core\hook\manager::class)->dispatch($hook);
-        return $hook->get_output();
-    }
-
-    /**
-     * The error code a request to the page ends with.
-     *
-     * A redirect is the code 'redirecterrordetected': core refuses to redirect a script run from the command line.
-     *
-     * @param array $get The parameters in the address.
-     * @param array $post The parameters in the body.
-     * @return string The error code; empty when the page was drawn.
-     */
-    private function refusal(array $get = [], array $post = []): string {
-        try {
-            $this->visit($get, $post);
-        } catch (\moodle_exception $e) {
-            return $e->errorcode;
-        }
-        return '';
     }
 
     /**
@@ -584,5 +516,22 @@ final class preferences_page_test extends \advanced_testcase {
         $this->assertStringContainsString($sentence, $this->visit([], $this->press_turn_all_off()));
         $this->assertSame([], \core\notification::fetch());
         $this->assertSame('left', $this->stored($user, 'align'));
+    }
+
+    /**
+     * The page says that the question after the registration was shown, to whom it was, and "Delete everything" leaves that:
+     * without it the question would come back.
+     */
+    public function test_the_note_of_the_question_is_named_and_stays(): void {
+        $words = 'Your account also keeps a note that you were asked once';
+        $this->setUser($this->getDataGenerator()->create_user());
+        $this->assertStringNotContainsString($words, $this->visit());
+        set_user_preference(question::PREFERENCE, 1);
+        preferences::set('align', 'left');
+        $this->assertStringContainsString($words, $this->visit());
+        $this->assertSame('redirecterrordetected', $this->refusal([], $this->press('deleteall')));
+        $this->assertSame('default', preferences::get('align'));
+        $this->assertSame('1', get_user_preferences(question::PREFERENCE));
+        $this->assertStringContainsString($words, $this->visit());
     }
 }
