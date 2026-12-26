@@ -31,7 +31,8 @@ final class device_notices implements \renderable, \templatable {
      * Constructor.
      *
      * @param array $data What {@see device::for_script()} returned, and 'startsover': whether the page has a question of its
-     *     own, so that this one and the news of a copy wait for a later page.
+     *     own, so that this one and the news of a copy wait for a later page; 'asked': null unless the page shows the
+     *     question about how the pages should look.
      * @param bool $canask Whether this page may show a notice at all.
      */
     public function __construct(
@@ -75,6 +76,20 @@ final class device_notices implements \renderable, \templatable {
                         : get_string('answerednowaccount', 'local_displayoptions'),
                 ];
             }
+            if ($this->data['asked']) {
+                $notices[] = [
+                    'name' => 'asked',
+                    'title' => get_string('questionheading', 'local_displayoptions'),
+                    'message' => get_string('questionnotice', 'local_displayoptions'),
+                    'opens' => [
+                        'panel' => $this->data['panel'],
+                        'label' => get_string('seeoptions', 'local_displayoptions'),
+                    ],
+                    'buttons' => [
+                        ['action' => 'dismiss', 'label' => get_string('dismiss', 'local_displayoptions')],
+                    ],
+                ];
+            }
             if (!$isvisitor) {
                 $notices[] = [
                     'name' => 'hidden',
@@ -101,13 +116,14 @@ final class device_notices implements \renderable, \templatable {
         return [
             'data' => json_encode($this->data),
             'notices' => array_map(
-                // The question has its two answers and no third way out.
+                // A question has its two answers and no third way out.
                 fn($notice) => $notice + [
                     'title' => '',
                     'link' => null,
+                    'opens' => null,
                     'hasbuttons' => isset($notice['buttons']),
                     'buttons' => [],
-                    'isclosable' => $notice['name'] !== 'question',
+                    'isclosable' => !in_array($notice['name'], ['question', 'asked'], true),
                 ],
                 $notices
             ),

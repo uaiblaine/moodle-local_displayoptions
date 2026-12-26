@@ -17,13 +17,16 @@
 namespace local_displayoptions\local;
 
 use auth_loginsteps\hook\new_account_step;
+use core\clock;
+use core\di;
 
 /**
- * The question about how the pages should look, on a page of its own right after auth_loginsteps creates an account.
+ * The question about how the pages should look, asked once: on a page of its own right after auth_loginsteps creates an
+ * account, or as a notice on the first page of a visit for everybody that page does not reach.
  *
  * Nobody has to answer. A box the person changes becomes an option of the account, as if it had been chosen in the panel,
  * and nothing says that it came from here. The one thing written besides is that the question was shown, before any answer:
- * skipping, continuing with nothing ticked and closing the page leave the same.
+ * skipping, continuing with nothing ticked and closing the page leave the same, and so does the notice.
  *
  * @package    local_displayoptions
  * @copyright  2026 Anderson Blaine
@@ -44,6 +47,20 @@ final class question {
 
     /** @var string The setting: whoever creates an account in auth_loginsteps is asked. */
     public const AFTER_REGISTRATION = 'registration';
+
+    /** @var string The setting: those, and on the first page the accounts created since it was chosen. */
+    public const NEW_ACCOUNTS = 'newaccounts';
+
+    /** @var string The setting: those, and on the first page everybody. */
+    public const EVERYBODY = 'everybody';
+
+    /**
+     * @var string The setting that keeps when {@see self::NEW_ACCOUNTS} was chosen. Without it nobody counts as new.
+     */
+    private const SINCE = 'questionsince';
+
+    /** @var array The types of the pages where a visit starts, besides the main page of a course. */
+    private const FIRST_PAGES = ['my-index', 'site-index', 'course-index-category'];
 
     /**
      * Gives auth_loginsteps the page to show a new account, and notes in the session where the person goes from there.
@@ -80,8 +97,7 @@ final class question {
      * The boxes to draw, for a page that is about to be shown: from here on the question counts as shown.
      *
      * Drawn once, the page is drawn again in the same session, since a colour or a profile chosen in the panel loads it
-     * again. Before that, somebody who chose something in the panel of the registration is not asked. What the engine took
-     * from the device by itself is not such a choice.
+     * again. Before that, somebody who chose something in the panel of the registration is not asked.
      *
      * @return array As {@see engine::boxes()}; empty when there is nothing to ask this person.
      */
@@ -90,7 +106,7 @@ final class question {
         if (!$boxes || self::was_shown()) {
             return $boxes;
         }
-        if (tab::get() !== null) {
+        if (self::has_found_the_options()) {
             return [];
         }
         set_user_preference(self::PREFERENCE, 1);
@@ -110,6 +126,76 @@ final class question {
     }
 
     /**
+     * Whether a page shows the question as a notice to the current account.
+     *
+     * The page's script writes {@see self::PREFERENCE} once the notice has been there for a moment: somebody who leaves
+     * before that has not seen it, and gets it on the next page. The news that a login copied some options goes first.
+     *
+     * @param \moodle_page $page The page.
+     * @return bool
+     */
+    public static function is_due_on(\moodle_page $page): bool {
+        global $SESSION;
+        return self::is_a_first_page($page)
+            && device::has_account()
+            && !self::was_shown()
+            && self::is_for_this_account()
+            && !\core_useragent::is_moodle_app()
+            && empty($SESSION->local_displayoptions_tell)
+            && self::boxes()
+            && !self::has_found_the_options();
+    }
+
+    /**
+     * Whether a visit starts on a page: the Dashboard, My courses, the home page, a category or the main page of a course.
+     *
+     * @param \moodle_page $page The page.
+     * @return bool
+     */
+    private static function is_a_first_page(\moodle_page $page): bool {
+        $type = $page->pagetype;
+        return in_array($type, self::FIRST_PAGES, true)
+            || (str_starts_with($type, 'course-view-') && !str_starts_with($type, 'course-view-section-'));
+    }
+
+    /**
+     * Whether the site asks the current account on its first page.
+     *
+     * @return bool
+     */
+    private static function is_for_this_account(): bool {
+        global $USER;
+        $since = (int) get_config('local_displayoptions', self::SINCE);
+        return match (get_config('local_displayoptions', 'question')) {
+            self::EVERYBODY => true,
+            self::NEW_ACCOUNTS => $since > 0 && $USER->timecreated >= $since,
+            default => false,
+        };
+    }
+
+    /**
+     * Notes the moment from which accounts are new, when the administrator chooses that value, and forgets it with any
+     * other: an old one would make new the accounts of a time when nobody was to be asked.
+     */
+    public static function setting_changed(): void {
+        if (get_config('local_displayoptions', 'question') === self::NEW_ACCOUNTS) {
+            set_config(self::SINCE, di::get(clock::class)->time(), 'local_displayoptions');
+        } else {
+            unset_config(self::SINCE, 'local_displayoptions');
+        }
+    }
+
+    /**
+     * Whether the current account has found the options by itself: it opened the panel, or has something of its own from
+     * before this plugin. What the engine took from the device by itself is not that.
+     *
+     * @return bool
+     */
+    private static function has_found_the_options(): bool {
+        return tab::get() !== null || engine::has_own_choice();
+    }
+
+    /**
      * Whether the current account was shown the question.
      *
      * @return bool
@@ -125,6 +211,7 @@ final class question {
      */
     private static function boxes(): array {
         // Any other value is off: the site has to have turned it on.
-        return get_config('local_displayoptions', 'question') === self::AFTER_REGISTRATION ? engine::boxes() : [];
+        $on = [self::AFTER_REGISTRATION, self::NEW_ACCOUNTS, self::EVERYBODY];
+        return in_array(get_config('local_displayoptions', 'question'), $on, true) ? engine::boxes() : [];
     }
 }

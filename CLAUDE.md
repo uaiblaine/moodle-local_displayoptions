@@ -92,7 +92,14 @@ mdl ci moodle-local_displayoptions --matrix                # tier 3 gate
   what the page said: what was chosen meanwhile in the panel stays.
 - **That page completes the login itself** (`device::on_page()` before it decides): what was chosen on the form of the
   registration enters the account on the first page after the login, and core's header is too late for the decision.
-- **The setting has the values that work.** The notice on the first page brings its own two when it is built.
+- **The notice on the first page is noted by its script, a moment after it is on the screen** (`askOnce()` in
+  `amd/src/device.js`), and the page of the question by the server, before it is drawn. The page arrives whole and is drawn
+  again when it is loaded again; the notice is not. On an account's first visit the engine's script may save what the device
+  asks for and reload the page at once: noted by then, the notice would be lost to the people it is for.
+- **`question::is_due_on()` is the one rule for the notice**, and `has_found_the_options()` the one rule for "this person does not
+  need to be told", for the page too.
+- **"New accounts" needs the day** (`questionsince`), which only the settings page writes. Without it nobody is new: a wrong day
+  would ask everybody.
 - **That preference also says "this person chose something"**: it is written when the account first opens the panel, or when
   a login copies what a visitor changed in it. Without it the button is never shown.
 - **Items of a menu are links.** Core's keyboard handling (`theme_boost/aria`) reads `.text`, which a button does not have,

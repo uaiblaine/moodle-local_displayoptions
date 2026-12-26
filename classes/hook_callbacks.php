@@ -156,6 +156,8 @@ final class hook_callbacks {
         $isquiet = $page->pagelayout === 'secure';
         // The page of the question asks one thing, and what is chosen there is not asked about on the page after it.
         $data['startsover'] = $page->pagetype === question::PAGE_TYPE;
+        // The name of the note the script writes once the question was shown on this page.
+        $data['asked'] = question::is_due_on($page) ? question::PREFERENCE : null;
         $hook->add_html($hook->renderer->render(new device_notices($data, !$isquiet)));
         $page->requires->js_call_amd('local_displayoptions/device', 'init');
         if ($data['account'] && !$isquiet) {

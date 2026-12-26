@@ -31,7 +31,7 @@ if ($hassiteconfig) {
     $ADMIN->add('localplugins', $settings);
 
     if ($ADMIN->fulltree) {
-        $settings->add(new admin_setting_configselect(
+        $setting = new admin_setting_configselect(
             'local_displayoptions/question',
             new lang_string('question', 'local_displayoptions'),
             new lang_string('question_desc', 'local_displayoptions'),
@@ -39,7 +39,11 @@ if ($hassiteconfig) {
             [
                 question::OFF => new lang_string('questionoff', 'local_displayoptions'),
                 question::AFTER_REGISTRATION => new lang_string('questionafterregistration', 'local_displayoptions'),
+                question::NEW_ACCOUNTS => new lang_string('questionnewaccounts', 'local_displayoptions'),
+                question::EVERYBODY => new lang_string('questioneverybody', 'local_displayoptions'),
             ]
-        ));
+        );
+        $setting->set_updatedcallback([question::class, 'setting_changed']);
+        $settings->add($setting);
     }
 }

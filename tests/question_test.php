@@ -208,7 +208,11 @@ final class question_test extends \advanced_testcase {
      */
     public function test_it_is_off_until_somebody_turns_it_on(): void {
         $this->assertSame(self::URL, $this->ask());
-        foreach ([question::OFF, 'everybody', '1', ''] as $value) {
+        foreach ([question::NEW_ACCOUNTS, question::EVERYBODY] as $value) {
+            set_config('question', $value, 'local_displayoptions');
+            $this->assertSame(self::URL, $this->ask(), "'$value'");
+        }
+        foreach ([question::OFF, 'somebody', '1', ''] as $value) {
             set_config('question', $value, 'local_displayoptions');
             $this->assertNull($this->ask(), "'$value'");
         }

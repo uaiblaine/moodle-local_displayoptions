@@ -1,0 +1,7 @@
+# Read by `mdl ci` only. The browser test of the question needs auth_loginsteps, a private plugin that GitHub cannot install;
+# without it that feature skips. The hook it answers is in that plugin since the commit named here.
+extra-plugins:
+  - repo: moodle-auth_loginsteps
+    path: auth/loginsteps
+    branches: [MOODLE_503_STABLE]
+    ref: 1fc7bf15217e02f541e0ecc41835553cf7d4b67a

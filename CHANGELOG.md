@@ -25,6 +25,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - One optional question right after an account is created in `auth_loginsteps`, on a page of its own: larger text, high
   contrast, clearer letters and less movement. What is ticked becomes an option of the account, and skipping leaves only
   the note that the question was shown. The setting "Ask how the pages should look" turns it on; it is off as installed.
+- The same question as a notice on the first page of a visit, once, for accounts created since the setting was saved or for
+  everybody. Whoever was asked after a registration, or has found the options, does not get it.
 - In Preferences, "Keep on this device", "Stop keeping on this device" and "Delete everything".
 - The privacy statement: two user preferences, the place of the button and that the question was shown, and two cookies in
   the browser.

@@ -186,6 +186,17 @@
     }
 }
 
+/* A link that looks like the button beside it: the theme gives any link of an alert the ink and the weight of a link in its
+   text, which is not readable on a button in the dark. */
+.alert[data-region="local_displayoptions-notice"] a.btn {
+    color: var(--bs-btn-color);
+    font-weight: var(--bs-btn-font-weight);
+}
+
+.alert[data-region="local_displayoptions-notice"] a.btn:hover {
+    color: var(--bs-btn-hover-color);
+}
+
 /* The question after a registration, in the frame of auth_loginsteps. Core gives the target of the skip link a height, which
    draws a line over the band. */
 body.path-local-displayoptions.pagelayout-embedded #maincontent {
